@@ -51,7 +51,49 @@ EOF
   )
 }
 
+create_users() {
+  step "Usuarios de Keycloak para el relay y para transaction-api"
+  kt exec -i deploy/keycloak -c keycloak -- env \
+    RELAY_USER="$RELAY_USER" RELAY_PASSWORD="$RELAY_PASSWORD" \
+    RISK_USER="$RISK_USER" RISK_PASSWORD="$RISK_PASSWORD" bash -s <<'EOF'
+set -euo pipefail
+kc() { /opt/keycloak/bin/kcadm.sh "$@" --config /tmp/kcadm.config; }
+kc config credentials --server http://127.0.0.1:8080 --realm master \
+  --user "$KEYCLOAK_ADMIN" --password "$KEYCLOAK_ADMIN_PASSWORD" 2>/dev/null
+ensure_user() {
+  if ! kc get users -r tazama -q "username=$1" -q exact=true --fields username | grep -q "\"$1\""; then
+    kc create users -r tazama -s "username=$1" -s enabled=true \
+      -s "email=$1@lab.invalid" -s emailVerified=true \
+      -s firstName=Lab -s "lastName=$1" -s 'attributes.TENANT_ID=["DEFAULT"]' 2>/dev/null
+  fi
+  kc set-password -r tazama --username "$1" --new-password "$2"
+}
+ensure_user "$RELAY_USER" "$RELAY_PASSWORD"
+ensure_user "$RISK_USER" "$RISK_PASSWORD"
+# DEMS exige este permiso aunque el resto corra con --no-auth.
+kc add-roles -r tazama --uusername "$RISK_USER" --rolename dems:write
+rm -f /tmp/kcadm.config
+EOF
+}
+
 checkout
 
 step "Tazama $TAZAMA_VERSION, menos los tres releases con cambios"
 hf -l 'name!=event-director,name!=relay-service-ea,name!=dems' sync
+
+create_users
+
+step "Event Director $EVENT_DIRECTOR_VERSION, relay REST y DEMS"
+hf -l name=event-director sync --set "image.tag=$EVENT_DIRECTOR_VERSION"
+# El chart apunta por error a la raíz de Keycloak. La cuenta de servicio propia
+# es la única identidad que puede llamar al callback.
+hf -l name=relay-service-ea sync \
+  --set env.AUTH_HEALTH_URL=http://auth-service:3020/health \
+  --set env.AUTH_TOKEN_URL=http://auth-service:3020/v1/auth/login \
+  --set serviceAccount.create=true
+# El chart publica en dems.notification.response, que nadie escucha.
+hf -l name=dems sync --set env.PRODUCER_STREAM=event-director
+
+step "Sidecar de Istio en el relay"
+kt patch deployment relay-service-ea --patch-file "$TAZAMA_DIR/relay-sidecar-patch.yaml"
+kt rollout status deployment/relay-service-ea --timeout=180s

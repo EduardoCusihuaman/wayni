@@ -1,0 +1,11 @@
+# El chart no permite agregar labels al pod, y la inyección en un namespace sin
+# label se pide con un label. Helm conserva este cambio entre upgrades.
+spec:
+  template:
+    metadata:
+      labels:
+        sidecar.istio.io/inject: "true"
+      annotations:
+        # Al arrancar pide el token: necesita que el proxy ya esté listo.
+        proxy.istio.io/config: |
+          holdApplicationUntilProxyStarts: true
