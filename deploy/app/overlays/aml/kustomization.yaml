@@ -3,5 +3,7 @@ kind: Kustomization
 resources:
   - ../core
   - postgres.yaml
+  - gateway.yaml
 patches:
+  - path: transaction-api-patch.yaml
   - path: ledger-service-patch.yaml

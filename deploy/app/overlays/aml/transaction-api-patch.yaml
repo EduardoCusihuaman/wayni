@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: transaction-api
+  namespace: wayni
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    spec:
+      containers:
+        - name: transaction-api
+          env:
+            - name: RISK_MODE
+              value: prevent
+            - name: RISK_DECISION_TIMEOUT_MS
+              value: "1500"
+            - name: RISK_EXPECTED_RULES
+              value: w01@1.0.0,EFRuP@4.0.0
+            - name: TAZAMA_DEMS_URL
+              value: http://dems.tazama:3002
+            - name: TAZAMA_TMS_URL
+              value: http://tms-service.tazama:3000
+            - name: TAZAMA_AUTH_URL
+              value: http://auth-service.tazama:3020
+          envFrom:
+            - configMapRef:
+                name: sqs-config
+            - secretRef:
+                name: sqs-credentials
+            # DATABASE_URL
+            - secretRef:
+                name: wallet-database
+            # TAZAMA_USERNAME, TAZAMA_PASSWORD y VALKEY_URL
+            - secretRef:
+                name: tazama-client
+          lifecycle:
+            preStop:
+              # Sigue atendiendo mientras el resto se entera de que se va. Sin
+              # esto, el relay puede entregarle una decisión que se pierde.
+              exec:
+                command: [sleep, "5"]

@@ -1,0 +1,43 @@
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: transaction-api
+  namespace: wayni
+  labels:
+    app.kubernetes.io/part-of: aml
+spec:
+  selector:
+    app: istio-ingress
+    istio: ingress
+  servers:
+    - port:
+        number: 80
+        name: http
+        protocol: HTTP
+      hosts:
+        - "*"
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: transaction-api-aml
+  namespace: wayni
+  labels:
+    app.kubernetes.io/part-of: aml
+spec:
+  hosts:
+    - "*"
+  gateways:
+    - transaction-api
+  http:
+    # El callback no se publica.
+    - match:
+        - uri:
+            prefix: /internal/
+      directResponse:
+        status: 404
+    - route:
+        - destination:
+            host: transaction-api
+            port:
+              number: 3000
