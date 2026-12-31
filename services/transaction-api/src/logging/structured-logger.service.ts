@@ -21,6 +21,14 @@ export interface LogFields {
   ledger_service?: string;
   sqs?: string;
   database?: string;
+  evaluation_id?: string;
+  mode?: string;
+  outcome?: string;
+  reason?: string;
+  verdict?: string;
+  network_map?: string;
+  problem?: string;
+  attempts?: number;
 }
 
 @Injectable()
