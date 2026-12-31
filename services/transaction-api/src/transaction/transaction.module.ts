@@ -1,7 +1,11 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
+import { ConfigService } from '@nestjs/config';
+import { Database } from '../database/database';
+import { DatabaseModule } from '../database/database.module';
 import { LoggingModule } from '../logging/logging.module';
 import { MetricsModule } from '../metrics/metrics.module';
+import { riskMode } from '../risk/risk.config';
 import { CreateTransactionUseCase } from './application/create-transaction.use-case';
 import {
   IdempotencyStore,
@@ -11,13 +15,14 @@ import {
 } from './application/transaction.ports';
 import { HttpLedgerClient } from './infrastructure/http-ledger.client';
 import { InMemoryIdempotencyStore } from './infrastructure/in-memory-idempotency.store';
+import { PostgresIdempotencyStore } from './infrastructure/postgres-idempotency.store';
 import { SqsReceiptQueuePublisher } from './infrastructure/sqs-receipt-queue.publisher';
 import { TransactionTelemetry } from './infrastructure/transaction-telemetry';
 import { TransactionOutcomeFilter } from './infrastructure/transaction-outcome.filter';
 import { TransactionController } from './transaction.controller';
 
 @Module({
-  imports: [LoggingModule, MetricsModule],
+  imports: [DatabaseModule, LoggingModule, MetricsModule],
   controllers: [TransactionController],
   providers: [
     {
@@ -51,7 +56,11 @@ import { TransactionController } from './transaction.controller';
     },
     {
       provide: IdempotencyStore,
-      useClass: InMemoryIdempotencyStore,
+      useFactory: (database: Database | null, config: ConfigService) =>
+        database
+          ? new PostgresIdempotencyStore(database, riskMode(config) !== 'off')
+          : new InMemoryIdempotencyStore(),
+      inject: [Database, ConfigService],
     },
     {
       provide: TransactionEventSink,

@@ -26,6 +26,8 @@ export interface IdempotencyRecord {
   currency: string;
   debtorAccount?: string;
   creditorAccount?: string;
+  // Desde acá el dinero se pudo haber movido, aunque no haya respuesta.
+  ledgerAttemptedAt?: Date;
   ledgerEntryId?: string;
   receiptCommand?: ReceiptCommand;
   acceptedResponse?: TransactionAcceptedResponse;
