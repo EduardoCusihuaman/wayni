@@ -5,3 +5,6 @@ coverage/
 .env
 .env.*
 !.env.example
+
+# Checkout oficial de Tazama, secretos y valores generados por aml-up
+.tazama/
