@@ -14,6 +14,8 @@ const OPERATIONAL_PATHS = new Set([
   '/readyz',
   '/version',
   '/metrics',
+  // Fallar acá perdería la decisión: el relay no la vuelve a enviar.
+  '/internal/tazama/results',
 ]);
 
 interface RoutedRequest {
