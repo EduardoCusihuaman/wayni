@@ -40,9 +40,13 @@ export class CreateTransactionUseCase {
   ): Promise<TransactionAcceptedResponse> {
     const idempotencyKey = this.validIdempotencyKey(command.idempotencyKey);
     const fingerprint = transactionFingerprint(command.body);
-    let record = this.deps.idempotencyStore.get(idempotencyKey);
+    const candidate = newTransactionRecord(command.body);
+    let record = await this.deps.idempotencyStore.claim(
+      idempotencyKey,
+      candidate,
+    );
 
-    if (record) {
+    if (record.operationId !== candidate.operationId) {
       if (record.fingerprint !== fingerprint) {
         throw new TransactionError(
           409,
@@ -62,8 +66,6 @@ export class CreateTransactionUseCase {
         return record.acceptedResponse;
       }
     } else {
-      record = newTransactionRecord(command.body);
-      this.deps.idempotencyStore.set(idempotencyKey, record);
       this.deps.events.publish({
         type: 'transaction_received',
         requestId: command.requestId,
@@ -75,6 +77,7 @@ export class CreateTransactionUseCase {
 
     if (!record.ledgerEntryId) {
       await this.createLedgerEntry(command, idempotencyKey, record);
+      record = await this.save(idempotencyKey, record);
     }
 
     const ledgerEntryId = record.ledgerEntryId;
@@ -82,7 +85,16 @@ export class CreateTransactionUseCase {
       throw new Error('Ledger entry must exist before accepting transaction');
     }
 
-    await this.publishReceiptCommand(command, idempotencyKey, record);
+    if (!record.receiptCommand) {
+      record.receiptCommand = this.receiptCommand(
+        command,
+        idempotencyKey,
+        record,
+        ledgerEntryId,
+      );
+      record = await this.save(idempotencyKey, record);
+    }
+    await this.publishReceiptCommand(command, record);
 
     const response: TransactionAcceptedResponse = {
       operation_id: record.operationId,
@@ -93,12 +105,20 @@ export class CreateTransactionUseCase {
     };
 
     record.acceptedResponse = response;
+    record = await this.save(idempotencyKey, record);
     this.deps.events.publish({
       type: 'transaction_accepted',
       version: command.version,
     });
 
-    return response;
+    return record.acceptedResponse ?? response;
+  }
+
+  private save(
+    idempotencyKey: string,
+    record: IdempotencyRecord,
+  ): Promise<IdempotencyRecord> {
+    return this.deps.idempotencyStore.save(idempotencyKey, record);
   }
 
   private async createLedgerEntry(
@@ -167,16 +187,10 @@ export class CreateTransactionUseCase {
 
   private async publishReceiptCommand(
     command: CreateTransactionCommand,
-    idempotencyKey: string,
     record: IdempotencyRecord,
   ): Promise<void> {
     try {
-      const receiptCommand = this.receiptCommand(
-        command,
-        idempotencyKey,
-        record,
-      );
-      await this.deps.receiptPublisher.publish(receiptCommand);
+      await this.deps.receiptPublisher.publish(record.receiptCommand!);
       this.deps.events.publish({
         type: 'receipt_command_published',
         requestId: command.requestId,
@@ -206,24 +220,15 @@ export class CreateTransactionUseCase {
     command: CreateTransactionCommand,
     idempotencyKey: string,
     record: IdempotencyRecord,
+    ledgerEntryId: string,
   ): ReceiptCommand {
-    if (record.receiptCommand) {
-      return record.receiptCommand;
-    }
-
-    if (!record.ledgerEntryId) {
-      throw new Error(
-        'Ledger entry must exist before publishing receipt command',
-      );
-    }
-
-    record.receiptCommand = {
+    return {
       type: 'GenerateReceiptCommand',
       schema_version: '1',
       command_id: record.commandId,
       operation_id: record.operationId,
       transaction_id: record.transactionId,
-      ledger_entry_id: record.ledgerEntryId,
+      ledger_entry_id: ledgerEntryId,
       amount: command.body.amount,
       currency: command.body.currency,
       request_id: command.requestId,
@@ -232,8 +237,6 @@ export class CreateTransactionUseCase {
       producer_version: command.version,
       created_at: new Date().toISOString(),
     };
-
-    return record.receiptCommand;
   }
 
   private validIdempotencyKey(idempotencyKey: string | undefined): string {

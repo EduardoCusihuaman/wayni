@@ -6,11 +6,24 @@ import type { IdempotencyRecord } from '../domain/transaction';
 export class InMemoryIdempotencyStore implements IdempotencyStore {
   private readonly records = new Map<string, IdempotencyRecord>();
 
-  get(idempotencyKey: string): IdempotencyRecord | undefined {
-    return this.records.get(idempotencyKey);
+  claim(
+    idempotencyKey: string,
+    candidate: IdempotencyRecord,
+  ): Promise<IdempotencyRecord> {
+    const existing = this.records.get(idempotencyKey);
+    if (existing) {
+      return Promise.resolve(existing);
+    }
+
+    this.records.set(idempotencyKey, candidate);
+    return Promise.resolve(candidate);
   }
 
-  set(idempotencyKey: string, record: IdempotencyRecord): void {
+  save(
+    idempotencyKey: string,
+    record: IdempotencyRecord,
+  ): Promise<IdempotencyRecord> {
     this.records.set(idempotencyKey, record);
+    return Promise.resolve(record);
   }
 }

@@ -1,19 +1,27 @@
+import { newTransactionRecord } from '../domain/transaction';
 import { InMemoryIdempotencyStore } from './in-memory-idempotency.store';
-import type { IdempotencyRecord } from '../domain/transaction';
 
 describe('InMemoryIdempotencyStore', () => {
-  it('stores records by idempotency key', () => {
+  const body = { amount: 100, currency: 'ARS', description: 'demo' };
+
+  it('keeps the first record claimed for a key', async () => {
     const store = new InMemoryIdempotencyStore();
-    const record: IdempotencyRecord = {
-      fingerprint: 'fp',
-      operationId: 'op_001',
-      transactionId: 'tx_001',
-      commandId: 'cmd_001',
-    };
+    const first = newTransactionRecord(body);
 
-    store.set('key-1', record);
+    await expect(store.claim('key-1', first)).resolves.toBe(first);
+    await expect(
+      store.claim('key-1', newTransactionRecord(body)),
+    ).resolves.toBe(first);
+  });
 
-    expect(store.get('key-1')).toBe(record);
-    expect(store.get('missing')).toBeUndefined();
+  it('returns what was saved', async () => {
+    const store = new InMemoryIdempotencyStore();
+    const record = await store.claim('key-1', newTransactionRecord(body));
+
+    await store.save('key-1', { ...record, ledgerEntryId: 'led_1' });
+
+    await expect(store.claim('key-1', record)).resolves.toMatchObject({
+      ledgerEntryId: 'led_1',
+    });
   });
 });

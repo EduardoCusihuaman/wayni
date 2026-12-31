@@ -49,8 +49,16 @@ export abstract class ReceiptPublisherPort {
 }
 
 export abstract class IdempotencyStore {
-  abstract get(idempotencyKey: string): IdempotencyRecord | undefined;
-  abstract set(idempotencyKey: string, record: IdempotencyRecord): void;
+  /** Guarda el candidato, o devuelve el registro que ya tenía esa clave. */
+  abstract claim(
+    idempotencyKey: string,
+    candidate: IdempotencyRecord,
+  ): Promise<IdempotencyRecord>;
+  /** Devuelve el registro como quedó guardado. */
+  abstract save(
+    idempotencyKey: string,
+    record: IdempotencyRecord,
+  ): Promise<IdempotencyRecord>;
 }
 
 export type TransactionEvent =

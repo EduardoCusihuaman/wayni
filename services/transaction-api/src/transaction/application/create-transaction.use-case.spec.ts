@@ -1,14 +1,13 @@
 import { CreateTransactionUseCase } from './create-transaction.use-case';
 import { TransactionError } from './transaction.errors';
 import {
-  IdempotencyStore,
   LedgerPort,
   LedgerPortError,
   ReceiptPublisherPort,
   TransactionEvent,
   TransactionEventSink,
 } from './transaction.ports';
-import type { IdempotencyRecord } from '../domain/transaction';
+import { InMemoryIdempotencyStore } from '../infrastructure/in-memory-idempotency.store';
 
 describe('CreateTransactionUseCase', () => {
   const payload = {
@@ -19,7 +18,6 @@ describe('CreateTransactionUseCase', () => {
 
   let ledger: jest.Mocked<LedgerPort>;
   let receiptPublisher: jest.Mocked<ReceiptPublisherPort>;
-  let idempotencyStore: MemoryStore;
   let events: jest.Mocked<TransactionEventSink>;
   let useCase: CreateTransactionUseCase;
 
@@ -38,14 +36,13 @@ describe('CreateTransactionUseCase', () => {
         Parameters<ReceiptPublisherPort['publish']>
       >(() => Promise.resolve()),
     };
-    idempotencyStore = new MemoryStore();
     events = {
       publish: jest.fn(),
     };
     useCase = new CreateTransactionUseCase({
       ledger,
       receiptPublisher,
-      idempotencyStore,
+      idempotencyStore: new InMemoryIdempotencyStore(),
       events,
     });
   });
@@ -199,15 +196,3 @@ describe('CreateTransactionUseCase', () => {
     });
   }
 });
-
-class MemoryStore implements IdempotencyStore {
-  private readonly records = new Map<string, IdempotencyRecord>();
-
-  get(idempotencyKey: string): IdempotencyRecord | undefined {
-    return this.records.get(idempotencyKey);
-  }
-
-  set(idempotencyKey: string, record: IdempotencyRecord): void {
-    this.records.set(idempotencyKey, record);
-  }
-}
