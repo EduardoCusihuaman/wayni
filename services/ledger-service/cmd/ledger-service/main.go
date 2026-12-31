@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/eduardocusihuaman/wayni/services/ledger-service/internal/ledger"
 	"github.com/eduardocusihuaman/wayni/services/ledger-service/internal/platform/config"
@@ -26,7 +27,19 @@ func main() {
 	slog.SetDefault(logger)
 
 	metrics := ledger.NewMetrics(cfg.ServiceVersion, cfg.GitCommit)
-	store := ledger.NewMemoryStore()
+	var store ledger.Store = ledger.NewMemoryStore()
+	var ready func(context.Context) error
+	if cfg.DatabaseURL != "" {
+		startCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		postgres, err := ledger.NewPostgresStore(startCtx, cfg.DatabaseURL)
+		cancel()
+		if err != nil {
+			logger.Error("ledger-service database failed", slog.String("error", err.Error()))
+			os.Exit(1)
+		}
+		defer postgres.Close()
+		store, ready = postgres, postgres.Ping
+	}
 	faultInjector := fault.NewInjector(fault.Config{
 		ErrorRate:     cfg.ErrorRate,
 		ErrorType:     cfg.ErrorType,
@@ -46,6 +59,7 @@ func main() {
 		GitCommit:       cfg.GitCommit,
 		FaultInjector:   faultInjector,
 		RequestDuration: requestDuration,
+		Ready:           ready,
 	})
 
 	server := httpserver.New(httpserver.Config{

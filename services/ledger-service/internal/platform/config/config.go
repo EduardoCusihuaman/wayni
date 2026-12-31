@@ -12,6 +12,7 @@ import (
 
 type LedgerConfig struct {
 	Addr            string
+	DatabaseURL     string
 	ServiceVersion  string
 	GitCommit       string
 	LogLevel        slog.Level
@@ -36,6 +37,7 @@ type LedgerConfig struct {
 type ledgerEnv struct {
 	Host            string        `env:"HOST" envDefault:"0.0.0.0"`
 	Port            string        `env:"PORT" envDefault:"3001"`
+	DatabaseURL     string        `env:"DATABASE_URL"`
 	ServiceVersion  string        `env:"SERVICE_VERSION" envDefault:"stable"`
 	GitCommit       string        `env:"GIT_COMMIT" envDefault:"local"`
 	LogLevel        string        `env:"LOG_LEVEL" envDefault:"info"`
@@ -65,6 +67,7 @@ func LoadLedgerConfig() (LedgerConfig, error) {
 
 	return LedgerConfig{
 		Addr:            net.JoinHostPort(raw.Host, raw.Port),
+		DatabaseURL:     raw.DatabaseURL,
 		ServiceVersion:  raw.ServiceVersion,
 		GitCommit:       raw.GitCommit,
 		LogLevel:        logLevel(raw.LogLevel),

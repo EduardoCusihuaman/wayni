@@ -26,6 +26,8 @@ type HandlerConfig struct {
 	GitCommit       string
 	FaultInjector   FaultInjector
 	RequestDuration DurationCalculator
+	// Ready reports whether the store can take requests. Nil means always.
+	Ready func(ctx context.Context) error
 }
 
 type Handler struct {
@@ -73,7 +75,15 @@ func (h *Handler) health(w http.ResponseWriter, _ *http.Request) {
 	httperr.JSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
-func (h *Handler) ready(w http.ResponseWriter, _ *http.Request) {
+func (h *Handler) ready(w http.ResponseWriter, r *http.Request) {
+	if h.cfg.Ready != nil {
+		ctx, cancel := context.WithTimeout(r.Context(), time.Second)
+		defer cancel()
+		if err := h.cfg.Ready(ctx); err != nil {
+			httperr.JSON(w, http.StatusServiceUnavailable, map[string]string{"status": "not_ready"})
+			return
+		}
+	}
 	httperr.JSON(w, http.StatusOK, map[string]string{"status": "ready"})
 }
 
@@ -195,6 +205,7 @@ func (h *Handler) writeCreateEntryError(w http.ResponseWriter, err error, reques
 		h.metrics.RecordLedgerEntry("idempotency_conflict")
 		httperr.ProblemJSON(w, http.StatusConflict, "IDEMPOTENCY_CONFLICT", "Idempotency-Key already used with a different payload", requestID)
 	default:
+		h.logger.Error("ledger_entry_failed", slog.String("request_id", requestID), slog.String("error", err.Error()))
 		h.metrics.RecordLedgerEntry("failure")
 		httperr.ProblemJSON(w, http.StatusInternalServerError, "LEDGER_INTERNAL_ERROR", "failed to create ledger entry", requestID)
 	}
