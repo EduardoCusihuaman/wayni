@@ -2,6 +2,9 @@
 # Carga el mensaje propio y los paquetes de configuración, y activa el inicial.
 source "$(dirname "$0")/lib.sh"
 
+# Solo para el laboratorio, igual que en deploy/app/overlays/aml/postgres.yaml.
+tazama_psql -c 'ALTER SYSTEM SET fsync = off' -c 'SELECT pg_reload_conf()' </dev/null >/dev/null
+
 step "Mensaje wallet_transfer_v1"
 tazama_psql <"$TAZAMA_DIR/config/wallet_transfer_v1.sql" >/dev/null
 # DEMS guarda esta configuración en Valkey durante una hora.

@@ -59,6 +59,10 @@ spec:
       containers:
         - name: postgres
           image: postgres:17-alpine
+          # Solo para el laboratorio: en WSL2 un fsync puede tardar 200 ms y cada
+          # pago confirma varias escrituras. Sin fsync los datos sobreviven a la
+          # caída del pod, pero no a la de la máquina. Nunca usar en producción.
+          args: [-c, fsync=off]
           env:
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
