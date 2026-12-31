@@ -58,6 +58,12 @@ tazama_psql() {
   kt exec -i postgresql-0 -c tazama-schema -- psql -qAt -h 127.0.0.1 "$@"
 }
 
+# Versión del paquete propio en uso; vacío si no hay.
+active_package() {
+  tazama_psql -d configuration -c "SELECT replace(cfg, 'wallet-', '') FROM network_map
+    WHERE active AND tenantid = 'DEFAULT' AND cfg LIKE 'wallet-%'" </dev/null
+}
+
 # Helmfile oficial con los valores del laboratorio.
 hf() {
   (cd "$HELM_CHECKOUT" && "$HELMFILE" --kube-context "$KUBE_CONTEXT" -e core \

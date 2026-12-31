@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Carga el mensaje propio y los paquetes de configuración, y activa el inicial.
+# Carga el mensaje propio y los paquetes de configuración. Activa el inicial solo
+# si no hay ninguno en uso: el que esté puede haberlo publicado Fraude.
 source "$(dirname "$0")/lib.sh"
 
 # Solo para el laboratorio, igual que en deploy/app/overlays/aml/postgres.yaml.
@@ -29,4 +30,9 @@ for file in "$TAZAMA_DIR"/config/packages/*.json; do
   publish network_map "$(jq -r .networkMap.cfg "$file")" "$(jq -c .networkMap "$file")"
 done
 
-"$TAZAMA_DIR/scripts/activate-package.sh" "${1:-1.0.0}"
+active=$(active_package)
+if [[ -n $active ]]; then
+  step "Sigue activo el paquete $active"
+else
+  "$TAZAMA_DIR/scripts/activate-package.sh" 1.0.0
+fi
