@@ -21,6 +21,7 @@
     "test:cov": "jest --coverage --watchman=false",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand --watchman=false",
     "test:integration": "NODE_OPTIONS=--experimental-vm-modules jest --config ./test/jest-integration.json --watchman=false",
+    "test:postgres": "jest --config ./test/jest-postgres.json --watchman=false",
     "test:e2e": "NODE_OPTIONS=--experimental-vm-modules jest --config ./test/jest-e2e.json --watchman=false"
   },
   "dependencies": {
