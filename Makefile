@@ -60,6 +60,7 @@ VALIDATE_SLEEP_SECONDS ?= 1
 
 include dev.mk
 include infra.mk
+include aml.mk
 
 .PHONY: help doctor setup demo bluegreen preview canary rollback status clean
 
@@ -81,6 +82,8 @@ help:
 	@printf '%s\n' 'Advanced checks:'
 	@printf '%s\n' '  make verify           Run lint, typecheck, tests, e2e, and build'
 	@printf '%s\n' '  make docker-build     Build all local Docker images'
+	@printf '%s\n' ''
+	@$(MAKE) --no-print-directory aml-help
 
 doctor:
 	@set -euo pipefail; \
