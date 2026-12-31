@@ -206,6 +206,18 @@ export async function postFrom(namespace, target, container, body, node = 'node'
   return { status, result: status === 200 ? JSON.parse(text).result : undefined };
 }
 
+// Apaga o prende un componente de Tazama y espera a que el cambio termine.
+export async function scale(deployment, replicas) {
+  await kubectl('tazama', 'scale', `deployment/${deployment}`, `--replicas=${replicas}`);
+  if (replicas > 0) {
+    await kubectl('tazama', 'rollout', 'status', `deployment/${deployment}`, '--timeout=180s');
+  } else {
+    await waitFor(`${deployment} to stop`, async () =>
+      !(await kubectl('tazama', 'get', 'pods', '-l', `app.kubernetes.io/name=${deployment}`, '-o', 'name')),
+    );
+  }
+}
+
 // Tráfico constante de cuentas sin historial hasta llamar a stop().
 export function startTraffic({ everyMs = 200, input = () => ({ from: newAccount('client'), to: newAccount('shop') }) } = {}) {
   const running = [];

@@ -1,4 +1,4 @@
-// Los casos principales. "make aml-demo" corre solo este archivo.
+// Los casos principales. "make aml-demo" los cuenta paso a paso (demo.mjs).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {

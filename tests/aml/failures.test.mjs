@@ -5,22 +5,11 @@ import { randomUUID } from 'node:crypto';
 import { afterEach, test } from 'node:test';
 import {
   callbackAsRelay, evaluations, kubectl, newAccount, operationOf, postings,
-  receipts, script, transfer, transferUntilSettled, transfersByKey, waitFor,
+  receipts, scale, script, transfer, transferUntilSettled, transfersByKey, waitFor,
   waitForHistory,
 } from './lib.mjs';
 
 const pay = () => ({ from: newAccount('ana'), to: newAccount('beto') });
-
-async function scale(deployment, replicas) {
-  await kubectl('tazama', 'scale', `deployment/${deployment}`, `--replicas=${replicas}`);
-  if (replicas > 0) {
-    await kubectl('tazama', 'rollout', 'status', `deployment/${deployment}`, '--timeout=180s');
-  } else {
-    await waitFor(`${deployment} to stop`, async () =>
-      !(await kubectl('tazama', 'get', 'pods', '-l', `app.kubernetes.io/name=${deployment}`, '-o', 'name')),
-    );
-  }
-}
 
 async function assertUnavailable(response) {
   assert.equal(response.status, 503, JSON.stringify(response));

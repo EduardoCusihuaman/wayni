@@ -8,7 +8,8 @@ Needs the core lab tools plus `helmfile` 1.10.0 or newer, `git`, `jq`, `openssl`
 
 ```bash
 make aml-up     # core infrastructure, Tazama, and three transaction-api replicas
-make aml-demo   # the four main cases
+make aml-demo   # five cases, showing decision, rule, replicas and postings
+make aml-demo-failure   # stops the rule: nothing is paid without a decision
 make aml-test   # every scenario; restarts pods and takes about 7 minutes
 make aml-down   # back to the core app; volumes, secrets and .tazama/ are kept
 ```
@@ -40,6 +41,6 @@ Do not run the failure scenarios during a canary: Flagger counts their 503 respo
 | `deploy/tazama/` | Pinned versions, scripts, message, rule and packages |
 | `deploy/app/overlays/aml/` | Three replicas, PostgreSQL, gateway and callback policy |
 | `services/transaction-api/src/risk/` | Client, callback, repository, listener and history reporter |
-| `tests/aml/` | Scenarios and failures against the cluster |
+| `tests/aml/` | Narrated demo (`demo.mjs`), scenarios and failures against the cluster |
 
 `make test-postgres` checks the coordination between replicas without a cluster.

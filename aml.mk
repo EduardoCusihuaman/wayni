@@ -1,4 +1,4 @@
-.PHONY: aml-help aml-doctor aml-up aml-demo aml-test aml-down aml-status \
+.PHONY: aml-help aml-doctor aml-up aml-demo aml-demo-failure aml-test aml-down aml-status \
 	aml-install aml-deploy test-postgres
 
 # Extensión opcional con Tazama. No cambia nada de los demás targets.
@@ -8,7 +8,8 @@ NODE ?= node
 aml-help:
 	@printf '%s\n' 'AML extension with Tazama (optional):'
 	@printf '%s\n' '  make aml-up      Install Tazama and check transfers before money moves'
-	@printf '%s\n' '  make aml-demo    Run the main cases'
+	@printf '%s\n' '  make aml-demo    Walk through the main cases, showing each decision'
+	@printf '%s\n' '  make aml-demo-failure  Stop the rule and show that nothing is paid'
 	@printf '%s\n' '  make aml-test    Run every scenario, including provoked failures'
 	@printf '%s\n' '  make aml-down    Remove the extension and keep its data'
 
@@ -50,7 +51,10 @@ aml-deploy: scenario-clean
 	@kubectl -n wayni rollout status deployment/transaction-api --timeout=300s
 
 aml-demo:
-	@$(NODE) --test --test-reporter=spec tests/aml/demo.test.mjs
+	@$(NODE) tests/aml/demo.mjs
+
+aml-demo-failure:
+	@$(NODE) tests/aml/demo.mjs failure
 
 aml-test:
 	@$(NODE) --test --test-reporter=spec --test-concurrency=1 deploy/tazama/rule/test/*.test.js tests/aml/*.test.mjs
