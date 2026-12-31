@@ -54,3 +54,5 @@ A real platform would add durable idempotency, database-backed ledger state, out
 ## Takeaway
 
 The lab reduces scope without reducing release quality. It avoids pretending that a local demo proves distributed transaction safety.
+
+The optional AML extension does use PostgreSQL; see [ADR-007](ADR-007-optional-aml-extension.md).
