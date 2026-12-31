@@ -6,6 +6,8 @@ import { DatabaseModule } from '../database/database.module';
 import { LoggingModule } from '../logging/logging.module';
 import { MetricsModule } from '../metrics/metrics.module';
 import { riskMode } from '../risk/risk.config';
+import { RiskModule } from '../risk/risk.module';
+import { RiskPort } from '../risk/risk.port';
 import { CreateTransactionUseCase } from './application/create-transaction.use-case';
 import {
   IdempotencyStore,
@@ -22,7 +24,7 @@ import { TransactionOutcomeFilter } from './infrastructure/transaction-outcome.f
 import { TransactionController } from './transaction.controller';
 
 @Module({
-  imports: [DatabaseModule, LoggingModule, MetricsModule],
+  imports: [DatabaseModule, LoggingModule, MetricsModule, RiskModule],
   controllers: [TransactionController],
   providers: [
     {
@@ -31,18 +33,21 @@ import { TransactionController } from './transaction.controller';
         ledger: LedgerPort,
         receiptPublisher: ReceiptPublisherPort,
         idempotencyStore: IdempotencyStore,
+        risk: RiskPort,
         events: TransactionEventSink,
       ) =>
         new CreateTransactionUseCase({
           ledger,
           receiptPublisher,
           idempotencyStore,
+          risk,
           events,
         }),
       inject: [
         LedgerPort,
         ReceiptPublisherPort,
         IdempotencyStore,
+        RiskPort,
         TransactionEventSink,
       ],
     },

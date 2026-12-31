@@ -32,6 +32,14 @@ export class TransactionTelemetry implements TransactionEventSink {
           ledger_entry_id: event.response.ledger_entry_id,
         });
         break;
+      case 'transfer_stopped':
+        this.metrics.recordTransaction(event.reason, event.version);
+        this.logger.info('transfer_stopped', {
+          request_id: event.requestId,
+          operation_id: event.operationId,
+          reason: event.reason,
+        });
+        break;
       case 'ledger_attempt':
         this.metrics.recordLedgerRequest('attempt', event.version);
         break;

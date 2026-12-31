@@ -4,6 +4,8 @@ export type TransactionErrorCode =
   | 'LEDGER_FAILED'
   | 'LEDGER_TIMEOUT'
   | 'RECEIPT_QUEUE_FAILED'
+  | 'TRANSFER_REJECTED'
+  | 'RISK_UNAVAILABLE'
   | 'INJECTED_FAILURE';
 
 export class TransactionError extends Error {

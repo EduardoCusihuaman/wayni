@@ -75,6 +75,13 @@ export type TransactionEvent =
       response: TransactionAcceptedResponse;
     }
   | {
+      type: 'transfer_stopped';
+      requestId: string;
+      operationId: string;
+      reason: 'risk_rejected' | 'risk_unavailable';
+      version: string;
+    }
+  | {
       type: 'ledger_attempt';
       version: string;
     }

@@ -18,6 +18,7 @@ describe('CreateTransactionUseCase', () => {
 
   let ledger: jest.Mocked<LedgerPort>;
   let receiptPublisher: jest.Mocked<ReceiptPublisherPort>;
+  let risk: { accountsRequired: boolean; authorize: jest.Mock };
   let events: jest.Mocked<TransactionEventSink>;
   let useCase: CreateTransactionUseCase;
 
@@ -36,6 +37,10 @@ describe('CreateTransactionUseCase', () => {
         Parameters<ReceiptPublisherPort['publish']>
       >(() => Promise.resolve()),
     };
+    risk = {
+      accountsRequired: false,
+      authorize: jest.fn(() => Promise.resolve('not_required')),
+    };
     events = {
       publish: jest.fn(),
     };
@@ -43,6 +48,7 @@ describe('CreateTransactionUseCase', () => {
       ledger,
       receiptPublisher,
       idempotencyStore: new InMemoryIdempotencyStore(),
+      risk: risk,
       events,
     });
   });
@@ -185,6 +191,88 @@ describe('CreateTransactionUseCase', () => {
       status: 400,
       code: 'INVALID_REQUEST',
     } satisfies Partial<TransactionError>);
+  });
+
+  describe('with the risk control enabled', () => {
+    const transfer = {
+      ...payload,
+      debtor_account: 'alice',
+      creditor_account: 'bob',
+    };
+    const pay = (body: typeof payload = transfer) =>
+      useCase.execute({
+        body,
+        idempotencyKey: 'key-risk',
+        requestId: 'req_risk',
+        version: 'v1',
+      });
+
+    beforeEach(() => {
+      risk.accountsRequired = true;
+      risk.authorize.mockResolvedValue('approved');
+    });
+
+    it('asks for authorization before calling the ledger', async () => {
+      risk.authorize.mockImplementation(() => {
+        expect(ledger.createEntry.mock.calls).toHaveLength(0);
+        return Promise.resolve('approved');
+      });
+
+      const accepted = await pay();
+
+      expect(risk.authorize).toHaveBeenCalledWith({
+        operationId: accepted.operation_id,
+        amount: 100,
+        currency: 'ARS',
+        debtorAccount: 'alice',
+        creditorAccount: 'bob',
+      });
+      expect(ledger.createEntry.mock.calls).toHaveLength(1);
+    });
+
+    it.each([
+      ['rejected', 403, 'TRANSFER_REJECTED'],
+      ['unavailable', 503, 'RISK_UNAVAILABLE'],
+    ])(
+      'moves no money when the outcome is %s',
+      async (outcome, status, code) => {
+        risk.authorize.mockResolvedValue(outcome);
+
+        await expect(pay()).rejects.toMatchObject({ status, code });
+        expect(ledger.createEntry.mock.calls).toHaveLength(0);
+        expect(receiptPublisher.publish.mock.calls).toHaveLength(0);
+      },
+    );
+
+    it('evaluates again when the first attempt had no decision', async () => {
+      risk.authorize.mockResolvedValueOnce('unavailable');
+
+      await expect(pay()).rejects.toBeInstanceOf(TransactionError);
+      await pay();
+
+      const [first, second] = risk.authorize.mock.calls as [
+        { operationId: string },
+      ][];
+      expect(second[0].operationId).toBe(first[0].operationId);
+    });
+
+    it('finishes an operation the ledger may have posted without asking again', async () => {
+      ledger.createEntry.mockRejectedValueOnce(new LedgerPortError('timeout'));
+
+      await expect(pay()).rejects.toMatchObject({ code: 'LEDGER_TIMEOUT' });
+      risk.authorize.mockResolvedValue('rejected');
+      await pay();
+
+      expect(risk.authorize).toHaveBeenCalledTimes(1);
+    });
+
+    it('requires both accounts, and that they differ', async () => {
+      await expect(pay(payload)).rejects.toMatchObject({ status: 400 });
+      await expect(
+        pay({ ...transfer, creditor_account: 'alice' } as typeof payload),
+      ).rejects.toMatchObject({ status: 400 });
+      expect(risk.authorize).not.toHaveBeenCalled();
+    });
   });
 
   function execute(idempotencyKey: string, requestId: string) {

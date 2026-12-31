@@ -8,6 +8,7 @@ import type {
   IdempotencyRecord,
   TransactionAcceptedResponse,
 } from '../domain/transaction';
+import type { RiskPort } from '../../risk/risk.port';
 import { invalidIdempotencyKey, TransactionError } from './transaction.errors';
 import {
   IdempotencyStore,
@@ -29,6 +30,7 @@ export interface CreateTransactionUseCaseDeps {
   ledger: LedgerPort;
   receiptPublisher: ReceiptPublisherPort;
   idempotencyStore: IdempotencyStore;
+  risk: RiskPort;
   events: TransactionEventSink;
 }
 
@@ -39,6 +41,7 @@ export class CreateTransactionUseCase {
     command: CreateTransactionCommand,
   ): Promise<TransactionAcceptedResponse> {
     const idempotencyKey = this.validIdempotencyKey(command.idempotencyKey);
+    this.validateAccounts(command);
     const fingerprint = transactionFingerprint(command.body);
     const candidate = newTransactionRecord(command.body);
     let record = await this.deps.idempotencyStore.claim(
@@ -76,6 +79,14 @@ export class CreateTransactionUseCase {
     }
 
     if (!record.ledgerEntryId) {
+      // Si ya se llamó al ledger, el asiento puede existir: hay que terminar con
+      // la misma operación y no volver a preguntar si se puede pagar.
+      if (!record.ledgerAttemptedAt) {
+        await this.authorize(command, record);
+        record.ledgerAttemptedAt = new Date();
+        record = await this.save(idempotencyKey, record);
+      }
+
       await this.createLedgerEntry(command, idempotencyKey, record);
       record = await this.save(idempotencyKey, record);
     }
@@ -119,6 +130,71 @@ export class CreateTransactionUseCase {
     record: IdempotencyRecord,
   ): Promise<IdempotencyRecord> {
     return this.deps.idempotencyStore.save(idempotencyKey, record);
+  }
+
+  private async authorize(
+    command: CreateTransactionCommand,
+    record: IdempotencyRecord,
+  ): Promise<void> {
+    const outcome = await this.deps.risk.authorize({
+      operationId: record.operationId,
+      amount: record.amount,
+      currency: record.currency,
+      debtorAccount: record.debtorAccount,
+      creditorAccount: record.creditorAccount,
+    });
+    if (outcome === 'approved' || outcome === 'not_required') {
+      return;
+    }
+
+    const rejected = outcome === 'rejected';
+    this.deps.events.publish({
+      type: 'transfer_stopped',
+      requestId: command.requestId,
+      operationId: record.operationId,
+      reason: rejected ? 'risk_rejected' : 'risk_unavailable',
+      version: command.version,
+    });
+    throw rejected
+      ? new TransactionError(
+          403,
+          'TRANSFER_REJECTED',
+          'transfer was rejected by the risk control',
+          command.requestId,
+          record.operationId,
+        )
+      : new TransactionError(
+          503,
+          'RISK_UNAVAILABLE',
+          'transfer could not be evaluated; retry with the same Idempotency-Key',
+          command.requestId,
+          record.operationId,
+        );
+  }
+
+  private validateAccounts({
+    body,
+    requestId,
+  }: CreateTransactionCommand): void {
+    const { debtor_account: debtor, creditor_account: creditor } = body;
+    const complete = Boolean(debtor && creditor);
+
+    if (this.deps.risk.accountsRequired && !complete) {
+      throw new TransactionError(
+        400,
+        'INVALID_REQUEST',
+        'debtor_account and creditor_account are required',
+        requestId,
+      );
+    }
+    if (complete && debtor === creditor) {
+      throw new TransactionError(
+        400,
+        'INVALID_REQUEST',
+        'debtor_account and creditor_account must be different',
+        requestId,
+      );
+    }
   }
 
   private async createLedgerEntry(
