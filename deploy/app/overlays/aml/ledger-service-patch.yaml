@@ -1,0 +1,14 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ledger-service
+  namespace: wayni
+spec:
+  template:
+    spec:
+      containers:
+        - name: ledger-service
+          envFrom:
+            # DATABASE_URL
+            - secretRef:
+                name: ledger-database
