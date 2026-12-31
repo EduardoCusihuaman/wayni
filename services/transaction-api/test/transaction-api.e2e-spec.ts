@@ -76,7 +76,9 @@ describe('transaction-api e2e', () => {
 
     app = await NestFactory.create(AppModule, { logger: false });
     configureApp(app);
-    await app.init();
+    // Con el servidor sin escuchar, supertest lo abre y lo cierra en cada pedido
+    // y corta los que siguen en curso.
+    await app.listen(0);
   }, 60000);
 
   afterAll(async () => {

@@ -32,7 +32,8 @@ describe('receipt-worker e2e', () => {
 
     app = await NestFactory.create(AppModule, { logger: false });
     configureApp(app);
-    await app.init();
+    // Ver transaction-api.e2e-spec.ts: evita cortes entre pedidos simultáneos.
+    await app.listen(0);
   }, 60000);
 
   afterAll(async () => {
