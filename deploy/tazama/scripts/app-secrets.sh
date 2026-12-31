@@ -6,14 +6,15 @@ source "$STATE_DIR/users.env"
 
 ka() { k -n "$APP_NAMESPACE" "$@"; }
 
-# apply_secret NOMBRE CLAVE=VALOR...: los valores no pasan por la línea de
+# secret_in NAMESPACE NOMBRE CLAVE=VALOR...: los valores no pasan por la línea de
 # comandos de kubectl ni por un archivo en disco.
-apply_secret() {
-  local name=$1
-  shift
-  ka create secret generic "$name" --from-env-file=<(printf '%s\n' "$@") \
-    --dry-run=client -o yaml | ka apply -f - >/dev/null
+secret_in() {
+  local namespace=$1 name=$2
+  shift 2
+  k -n "$namespace" create secret generic "$name" --from-env-file=<(printf '%s\n' "$@") \
+    --dry-run=client -o yaml | k -n "$namespace" apply -f - >/dev/null
 }
+apply_secret() { secret_in "$APP_NAMESPACE" "$@"; }
 
 step "Secretos de la aplicación"
 if ! ka get secret wallet-database-admin >/dev/null 2>&1; then
@@ -30,3 +31,8 @@ apply_secret tazama-client \
   "TAZAMA_USERNAME=$RISK_USER" \
   "TAZAMA_PASSWORD=$RISK_PASSWORD" \
   "VALKEY_URL=redis://:$(tazama_credential REDIS_AUTH | jq -sRr @uri)@valkey.tazama:6379"
+
+# El Job que publica las reglas corre en "tazama" y también entra a DEMS.
+secret_in tazama tazama-client \
+  "TAZAMA_USERNAME=$RISK_USER" \
+  "TAZAMA_PASSWORD=$RISK_PASSWORD"
