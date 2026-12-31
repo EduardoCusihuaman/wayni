@@ -23,4 +23,24 @@ CREATE TABLE IF NOT EXISTS transfers (
 
 CREATE INDEX IF NOT EXISTS transfers_history_pending
   ON transfers (ledger_posted_at) WHERE history_status = 'pending';
+
+CREATE TABLE IF NOT EXISTS risk_evaluations (
+  evaluation_id text PRIMARY KEY,
+  operation_id text NOT NULL REFERENCES transfers (operation_id),
+  status text NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending', 'approved', 'rejected', 'invalid', 'expired')),
+  restrictions_generation text NOT NULL,
+  opened_by text NOT NULL,
+  opened_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL,
+  decided_by text,
+  decided_at timestamptz,
+  decision jsonb
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS risk_evaluations_one_pending
+  ON risk_evaluations (operation_id) WHERE status = 'pending';
+
+CREATE INDEX IF NOT EXISTS risk_evaluations_operation
+  ON risk_evaluations (operation_id, opened_at DESC);
 `;
