@@ -1,0 +1,103 @@
+# GitLab en un solo pod. El chart oficial lo reparte en muchos y pide bases
+# externas: demasiado para esta máquina. Sin licencia es la versión gratis.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gitlab
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gitlab
+  namespace: gitlab
+spec:
+  selector:
+    app.kubernetes.io/name: gitlab
+  ports:
+    # El mismo puerto que publica Istio: la URL es igual adentro y afuera.
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: gitlab
+  namespace: gitlab
+  labels:
+    app.kubernetes.io/name: gitlab
+spec:
+  serviceName: gitlab
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gitlab
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: gitlab
+    spec:
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 120
+      containers:
+        - name: gitlab
+          image: gitlab/gitlab-ee:19.6.4-ee.0
+          ports:
+            - name: http
+              containerPort: 80
+          env:
+            # Solo se aplica en el primer arranque.
+            - name: GITLAB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: gitlab-root
+                  key: GITLAB_ROOT_PASSWORD
+            - name: GITLAB_OMNIBUS_CONFIG
+              value: |
+                external_url 'http://gitlab.wayni.test:8080'
+                nginx['listen_port'] = 80
+                # Con 0, esta versión carga dos veces su esquema GraphQL y no arranca.
+                puma['worker_processes'] = 1
+                sidekiq['concurrency'] = 10
+                prometheus_monitoring['enable'] = false
+                gitlab_kas['enable'] = false
+                gitlab_rails['env'] = { 'MALLOC_CONF' => 'dirty_decay_ms:1000,muzzy_decay_ms:1000' }
+          resources:
+            requests:
+              cpu: 500m
+              memory: 3Gi
+            limits:
+              memory: 6Gi
+          # El primer arranque crea la base: tarda varios minutos.
+          startupProbe:
+            httpGet: &login
+              path: /users/sign_in
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: gitlab.wayni.test:8080
+            periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 120
+          readinessProbe:
+            httpGet: *login
+            periodSeconds: 15
+            timeoutSeconds: 10
+          volumeMounts:
+            - { name: data, mountPath: /etc/gitlab, subPath: config }
+            - { name: data, mountPath: /var/log/gitlab, subPath: logs }
+            - { name: data, mountPath: /var/opt/gitlab, subPath: data }
+            - { name: shm, mountPath: /dev/shm }
+      volumes:
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 256Mi
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 10Gi

@@ -1,0 +1,35 @@
+# Entra por el mismo Istio que la billetera. El nombre exacto tiene prioridad
+# sobre el "*" de transaction-api.
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: gitlab
+  namespace: gitlab
+spec:
+  selector:
+    app: istio-ingress
+    istio: ingress
+  servers:
+    - port:
+        number: 80
+        name: http-gitlab
+        protocol: HTTP
+      hosts:
+        - gitlab.wayni.test
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: gitlab
+  namespace: gitlab
+spec:
+  hosts:
+    - gitlab.wayni.test
+  gateways:
+    - gitlab
+  http:
+    - route:
+        - destination:
+            host: gitlab
+            port:
+              number: 8080
