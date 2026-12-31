@@ -1,5 +1,6 @@
 import {
   IsNumber,
+  IsOptional,
   IsString,
   Length,
   Matches,
@@ -20,4 +21,14 @@ export class CreateTransactionDto {
   @Length(1, 140)
   @MaxLength(140)
   description!: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Za-z0-9-]{1,64}$/)
+  debtor_account?: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Za-z0-9-]{1,64}$/)
+  creditor_account?: string;
 }

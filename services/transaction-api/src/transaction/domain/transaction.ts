@@ -5,6 +5,8 @@ export interface CreateTransactionInput {
   amount: number;
   currency: string;
   description: string;
+  debtor_account?: string;
+  creditor_account?: string;
 }
 
 export interface TransactionAcceptedResponse {
@@ -20,6 +22,10 @@ export interface IdempotencyRecord {
   operationId: string;
   transactionId: string;
   commandId: string;
+  amount: number;
+  currency: string;
+  debtorAccount?: string;
+  creditorAccount?: string;
   ledgerEntryId?: string;
   receiptCommand?: ReceiptCommand;
   acceptedResponse?: TransactionAcceptedResponse;
@@ -33,6 +39,10 @@ export function newTransactionRecord(
     operationId: newId('op'),
     transactionId: newId('tx'),
     commandId: newId('cmd'),
+    amount: body.amount,
+    currency: body.currency,
+    debtorAccount: body.debtor_account,
+    creditorAccount: body.creditor_account,
   };
 }
 
@@ -43,6 +53,9 @@ export function transactionFingerprint(body: CreateTransactionInput): string {
         amount: body.amount,
         currency: body.currency,
         description: body.description,
+        // JSON.stringify omite undefined: sin cuentas, la huella no cambia.
+        debtor_account: body.debtor_account,
+        creditor_account: body.creditor_account,
       }),
     )
     .digest('hex');
