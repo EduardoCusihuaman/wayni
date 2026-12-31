@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: wayni
+  labels:
+    app.kubernetes.io/name: wayni
+    app.kubernetes.io/part-of: wayni
+    istio-injection: enabled
