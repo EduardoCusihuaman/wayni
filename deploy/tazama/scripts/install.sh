@@ -76,6 +76,21 @@ rm -f /tmp/kcadm.config
 EOF
 }
 
+install_rule() {
+  step "Regla propia w01"
+  docker build -q -t "$RULE_IMAGE" "$TAZAMA_DIR/rule" >/dev/null
+  kind load docker-image --name "$KIND_CLUSTER" "$RULE_IMAGE" >/dev/null 2>&1
+  local id
+  id=$(docker image inspect -f '{{.Id}}' "$RULE_IMAGE")
+  helm --kube-context "$KUBE_CONTEXT" -n tazama upgrade --install rule-w01 \
+    "$HELM_CHECKOUT/charts/tazama-workload" \
+    -f "$HELM_CHECKOUT/core/values/db-passwords.yaml" \
+    -f "$TAZAMA_DIR/rule/values.yaml" \
+    --set-string "image.repository=${RULE_IMAGE%:*},image.tag=${RULE_IMAGE##*:}" \
+    --set-string "podAnnotations.image-id=${id#sha256:}" \
+    --wait --timeout 5m >/dev/null
+}
+
 checkout
 
 step "Tazama $TAZAMA_VERSION, menos los tres releases con cambios"
@@ -97,3 +112,5 @@ hf -l name=dems sync --set env.PRODUCER_STREAM=event-director
 step "Sidecar de Istio en el relay"
 kt patch deployment relay-service-ea --patch-file "$TAZAMA_DIR/relay-sidecar-patch.yaml"
 kt rollout status deployment/relay-service-ea --timeout=180s
+
+install_rule

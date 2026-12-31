@@ -1,0 +1,11 @@
+{
+  "name": "rule-w01",
+  "version": "1.0.0",
+  "description": "Ingresos recientes en la cuenta que quiere sacar fondos",
+  "license": "Apache-2.0",
+  "private": true,
+  "main": "lib/index.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}
