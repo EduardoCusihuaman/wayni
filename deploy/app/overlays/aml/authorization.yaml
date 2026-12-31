@@ -1,0 +1,23 @@
+# Solo el relay del Event Adjudicator puede entregar decisiones. La identidad es
+# su cuenta de servicio, que Istio comprueba con mTLS; un pod sin sidecar no
+# tiene identidad y también queda afuera.
+#
+# Sin selector a propósito: Flagger renombra los labels de los pods "primary".
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: tazama-callback
+  namespace: wayni
+  labels:
+    app.kubernetes.io/part-of: aml
+spec:
+  action: DENY
+  rules:
+    - from:
+        - source:
+            notPrincipals:
+              - cluster.local/ns/tazama/sa/relay-service-ea
+      to:
+        - operation:
+            paths:
+              - /internal/tazama/*

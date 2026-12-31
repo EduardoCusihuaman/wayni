@@ -4,6 +4,7 @@ resources:
   - ../core
   - postgres.yaml
   - gateway.yaml
+  - authorization.yaml
 patches:
   - path: transaction-api-patch.yaml
   - path: ledger-service-patch.yaml
