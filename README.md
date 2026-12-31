@@ -48,6 +48,10 @@ Extra evidence on top of the core path. Not required to validate the controller,
 - **`make preview`** - Istio header routing (`x-release-track: preview`) to a parallel `transaction-api-preview` deployment. A pre-rollout validation pattern that lets specific traffic reach the candidate without involving the rollout controller.
 - **`make rollback`** - A v2 candidate fails the metric gates under injected errors; Flagger aborts to `Failed` and v1 keeps serving. Makes the abort path explicit, complementing the success-path scenarios.
 
+## Optional: AML extension - `make aml-up`
+
+Stops a suspicious transfer before money moves, using [Tazama](https://github.com/tazama-lf). It does not change the core demo. See [docs/aml-extension.md](docs/aml-extension.md).
+
 ## Manual Walkthrough
 
 To reproduce the demo step by step instead of running `make demo`, see [`docs/manual-flow.md`](./docs/manual-flow.md).
