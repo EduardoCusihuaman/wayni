@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import {
-  audit, callbackAsRelay, evaluations, kubectl, newAccount, operationOf, pods,
+  activePackage, audit, callbackAsRelay, evaluations, kubectl, newAccount, operationOf, pods,
   postFrom, postings, receiveCredits, report, script, sleep, startTraffic, transfer,
   transferUntilSettled, waitFor,
 } from './lib.mjs';
@@ -14,9 +14,11 @@ function assertSafe(result) {
   assert.equal(result.postingsWithoutApproval, 0);
 }
 
-// Que una prueba fallida no deje a las siguientes con otro paquete.
-afterEach(async ({ name }) => {
-  if (name?.startsWith('cambia el umbral')) await script('activate-package', '1.0.0');
+// Que una prueba no deje otro paquete en uso, aunque falle.
+let previousPackage;
+afterEach(async () => {
+  if (previousPackage) await script('activate-package', previousPackage);
+  previousPackage = undefined;
 });
 
 test('espera un pod y responde otro: un asiento', async () => {
@@ -107,6 +109,7 @@ test('actualización progresiva con tráfico', async () => {
 });
 
 test('cambia el umbral con tráfico y se vuelve atrás', async () => {
+  previousPackage = await activePackage();
   const account = newAccount('umbral');
   await receiveCredits(account, 3);
   const withdraw = async (version) => {

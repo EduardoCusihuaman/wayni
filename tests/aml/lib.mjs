@@ -102,6 +102,28 @@ async function sql(database, query) {
   return JSON.parse(rows);
 }
 
+// Configuración que Tazama tiene cargada, no la de los archivos del repo.
+async function tazamaConfig(query) {
+  const rows = await kubectl(
+    'tazama', 'exec', 'postgresql-0', '-c', 'tazama-schema', '--',
+    'psql', '-h', '127.0.0.1', '-d', 'configuration', '-qAtc',
+    `SELECT coalesce(json_agg(q), '[]') FROM (${query}) q`,
+  );
+  return JSON.parse(rows);
+}
+
+export async function activePackage() {
+  const [map] = await tazamaConfig(`SELECT cfg FROM network_map
+    WHERE active AND tenantid = 'DEFAULT' AND cfg LIKE 'wallet-%'`);
+  return map.cfg.replace('wallet-', '');
+}
+
+export async function ruleBands({ id, cfg }) {
+  const [rule] = await tazamaConfig(`SELECT configuration->'config'->'bands' AS bands
+    FROM rule WHERE configuration->>'id' = ${list([id])} AND configuration->>'cfg' = ${list([cfg])}`);
+  return rule?.bands ?? [];
+}
+
 const list = (values) =>
   values.map((value) => `'${String(value).replaceAll("'", "''")}'`).join(',') || 'NULL';
 

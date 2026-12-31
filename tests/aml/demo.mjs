@@ -2,9 +2,8 @@
 // el gateway y muestra lo que quedó guardado. Termina con error si un caso no da
 // lo esperado.
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import {
-  evaluations, newAccount, operationOf, postings, receipts, receiveCredits,
+  activePackage, evaluations, newAccount, operationOf, postings, receipts, receiveCredits, ruleBands,
   scale, script, transfer, transferUntilSettled, waitFor,
 } from './lib.mjs';
 
@@ -30,13 +29,10 @@ async function reason({ status, decision }) {
   if (status === 'rejected' && !['none', 'override'].includes(restriction?.outcome)) {
     return 'cuenta bloqueada por Fraude';
   }
-  // El texto sale del paquete con el que se decidió.
-  const version = decision.network_map.replace('wallet-', '');
-  const file = new URL(`../../deploy/tazama/config/packages/${version}.json`, import.meta.url);
-  const { rule } = JSON.parse(await readFile(file, 'utf8'));
-  const result = decision.rules.find(({ id }) => id === rule.id);
-  const band = rule.config.bands.find(({ subRuleRef }) => subRuleRef === result?.outcome);
-  return `${rule.id}: ${band?.reason ?? result?.outcome}`;
+  // El texto sale de la configuración con la que se decidió.
+  const result = decision.rules.find(({ id }) => !id.startsWith('EFRuP'));
+  const band = (await ruleBands(result)).find(({ subRuleRef }) => subRuleRef === result.outcome);
+  return `${result.id}: ${band?.reason ?? result.outcome}`;
 }
 
 // Muestra un intento y devuelve lo que pasó en realidad.
@@ -120,6 +116,7 @@ async function merchant() {
 async function threshold() {
   title('Cambio de umbral en vivo, sin reiniciar nada');
   const account = newAccount('umbral');
+  const previous = await activePackage();
   await credits(account, 3);
   const results = [];
   try {
@@ -139,7 +136,7 @@ async function threshold() {
         (version === '1.1.0' ? paid(result) : stopped(result)));
     }
   } finally {
-    await script('activate-package', '1.0.0');
+    await script('activate-package', previous);
   }
   close('Cambio de umbral', results.every(Boolean),
     'Frenada, pagada y frenada otra vez. Cada decisión dice con qué paquete se tomó.');
