@@ -20,6 +20,7 @@ export interface LogFields {
   error_message?: string;
   ledger_service?: string;
   sqs?: string;
+  database?: string;
 }
 
 @Injectable()

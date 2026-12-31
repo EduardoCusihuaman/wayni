@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { DatabaseModule } from '../database/database.module';
 import { LoggingModule } from '../logging/logging.module';
 import { MetricsModule } from '../metrics/metrics.module';
 import { OperationalController } from './operational.controller';
@@ -11,7 +12,7 @@ import {
 import { ReadinessService } from './readiness.service';
 
 @Module({
-  imports: [LoggingModule, MetricsModule],
+  imports: [DatabaseModule, LoggingModule, MetricsModule],
   controllers: [OperationalController],
   providers: [
     ReadinessService,
