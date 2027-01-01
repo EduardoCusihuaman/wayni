@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
 # Instala GitLab en kind y espera a que responda. Se puede volver a correr.
-set -euo pipefail
-ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-STATE_DIR=${GITOPS_STATE_DIR:-$ROOT/.gitops}
-KUBE_CONTEXT=${KUBE_CONTEXT:-kind-wayni-local}
-k() { kubectl --context "$KUBE_CONTEXT" "$@"; }
-step() { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
+source "$(dirname "$0")/lib.sh"
 
 mkdir -p "$STATE_DIR"
 # La contraseña de root queda en el volumen: se genera una sola vez.
@@ -19,7 +14,7 @@ rewrite='rewrite name gitlab.wayni.test gitlab.gitlab.svc.cluster.local'
 if ! grep -qF "$rewrite" <<<"$corefile"; then
   # CoreDNS relee su configuración solo; no hace falta reiniciarlo.
   corefile=${corefile/$'ready\n'/$'ready\n    '"$rewrite"$'\n'}
-  grep -qF "$rewrite" <<<"$corefile" || { echo "no se reconoce el Corefile" >&2; exit 1; }
+  grep -qF "$rewrite" <<<"$corefile" || die "no se reconoce el Corefile"
   jq -n --arg c "$corefile" '{data: {Corefile: $c}}' |
     k -n kube-system patch configmap coredns --type merge --patch-file /dev/stdin >/dev/null
 fi
