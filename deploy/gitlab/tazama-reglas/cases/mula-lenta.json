@@ -1,0 +1,1 @@
+{ "name": "Mula lenta: recibe 3 en 4 horas y saca", "credits": ["4h", "2h", "70m"], "expect": "ALRT", "required": false }

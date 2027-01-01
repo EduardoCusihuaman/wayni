@@ -1,0 +1,60 @@
+{
+  "typology_name": "wallet-w01",
+  "id": "typology-processor",
+  "desc": "Salida de fondos después de varios ingresos",
+  "workflow": {
+    "alertThreshold": 400,
+    "flowProcessor": "EFRuP@4.0.0"
+  },
+  "rules": [
+    {
+      "id": "w01@1.0.0",
+      "termId": "vw01",
+      "wghts": [
+        {
+          "ref": ".err",
+          "wght": "0"
+        },
+        {
+          "ref": ".01",
+          "wght": "0"
+        },
+        {
+          "ref": ".02",
+          "wght": "400"
+        }
+      ]
+    },
+    {
+      "id": "EFRuP@4.0.0",
+      "cfg": "none",
+      "termId": "vEFRuP",
+      "wghts": [
+        {
+          "ref": ".err",
+          "wght": "0"
+        },
+        {
+          "ref": "override",
+          "wght": "0"
+        },
+        {
+          "ref": "non-overridable-block",
+          "wght": "0"
+        },
+        {
+          "ref": "overridable-block",
+          "wght": "0"
+        },
+        {
+          "ref": "none",
+          "wght": "0"
+        }
+      ]
+    }
+  ],
+  "expression": [
+    "Add",
+    "vw01"
+  ]
+}

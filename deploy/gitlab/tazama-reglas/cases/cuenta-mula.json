@@ -1,0 +1,1 @@
+{ "name": "Mula: recibe 3 en 10 minutos y saca", "credits": ["10m", "6m", "2m"], "expect": "ALRT", "required": true }

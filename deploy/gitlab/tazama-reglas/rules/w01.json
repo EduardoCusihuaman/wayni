@@ -1,0 +1,22 @@
+{
+  "id": "w01@1.0.0",
+  "desc": "Ingresos recientes en la cuenta que quiere sacar fondos",
+  "config": {
+    "parameters": {
+      "maxQueryRange": 86400000
+    },
+    "exitConditions": [],
+    "bands": [
+      {
+        "subRuleRef": ".01",
+        "upperLimit": 3,
+        "reason": "Menos de 3 ingresos en el último día"
+      },
+      {
+        "subRuleRef": ".02",
+        "lowerLimit": 3,
+        "reason": "3 ingresos o más en el último día"
+      }
+    ]
+  }
+}

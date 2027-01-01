@@ -1,0 +1,36 @@
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+stages: [revisar, entregar]
+variables: { GIT_DEPTH: "0" }
+
+casos-de-fraude:                      # también en main: es la base contra la que GitLab compara el MR
+  stage: revisar
+  image: tazama-ci:4.0.0
+  script:
+    - git worktree add entregas origin/entregas
+    - node --test ci/paquete.test.mjs
+    - con-tazama node ci/revisar.mjs entregas     # sale con 1 si falla un caso obligatorio
+  after_script:
+    - node ci/comentar.mjs                        # también si falló
+  artifacts:
+    when: always
+    expose_as: Simulacion      # GitLab no acepta tildes acá
+    paths: [simulacion.md]
+    reports: { junit: casos.xml }
+
+entregar:
+  stage: entregar
+  image: node:22
+  resource_group: entrega
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - git fetch origin
+    # el orden de resource_group no está garantizado: solo entrega el último commit de main
+    - if [ "$(git rev-parse origin/$CI_DEFAULT_BRANCH)" != "$CI_COMMIT_SHA" ]; then echo "hay un commit más nuevo, entrega ese"; exit 0; fi
+    - git worktree add -B entregas entregas origin/entregas
+    - node ci/paquete.mjs entregar entregas
+    - cd entregas && git add . && git -c user.name=pipeline -c user.email=pipeline@lab commit --allow-empty -m "$(node -p 'require("./activo.json").package')"
+    - git push "http://gitlab-ci-token:$CI_JOB_TOKEN@$CI_SERVER_HOST:$CI_SERVER_PORT/$CI_PROJECT_PATH.git" HEAD:entregas
