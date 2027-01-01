@@ -61,6 +61,7 @@ VALIDATE_SLEEP_SECONDS ?= 1
 include dev.mk
 include infra.mk
 include aml.mk
+include gitops.mk
 
 .PHONY: help doctor setup demo bluegreen preview canary rollback status clean
 
