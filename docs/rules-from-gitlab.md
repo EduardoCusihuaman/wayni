@@ -17,6 +17,10 @@ Open GitLab at <http://gitlab.wayni.127.0.0.1.nip.io:8080> and Argo CD at <http:
 
 Any other name on port 8080 reaches the wallet.
 
+Argo CD follows two sources. The rules come from the local GitLab, as described below. Tazama itself comes from [`gitops/`](../gitops), on the `main` branch of this repository on GitHub, where each folder is an application. To deploy your own fork, change the three URLs in `gitops/apps.yaml` and push.
+
+`make gitops-down` leaves Tazama running; run it before `make aml-down`.
+
 Tested on Linux (WSL2) with an Intel/AMD processor. Docker needs about 12 GB for everything, or 6 GB for the AML extension alone. Not tested on macOS: the Tazama images only exist for Intel/AMD, so Apple chips would emulate them, and some scripts use Linux options.
 
 ## How a change reaches the wallet
@@ -35,7 +39,8 @@ Reverting the merge request goes back: the old package is activated again and no
 | --- | --- |
 | `deploy/gitlab/` | GitLab, runner, users and permissions |
 | `deploy/gitlab/tazama-reglas/` | Initial content of the project; afterwards GitLab is the source |
-| `deploy/argocd/` | Argo CD and the application that follows `entregas` |
+| `deploy/argocd/` | Argo CD, its Helmfile plugin and the application that follows `entregas` |
+| `gitops/` | What Argo CD installs from GitHub |
 | `deploy/tazama/ci/` | The `tazama-ci` image, built from the official Tazama images |
 | `tests/aml/fraud-demo.mjs` | The story, with each user's own token |
 

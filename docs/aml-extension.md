@@ -14,7 +14,21 @@ make aml-test   # every scenario; restarts pods and takes about 7 minutes
 make aml-down   # back to the core app; volumes, secrets and .tazama/ are kept
 ```
 
-Never run a full `helmfile sync` by hand: it resets the three releases this lab overrides. Use `make aml-install`.
+Never run a full `helmfile sync` by hand: it drops what is in `gitops/tazama/overrides/`. Use `make aml-install`.
+
+## Change what is installed
+
+[`gitops/tazama/`](../gitops/tazama) holds our differences from the official Tazama, and nothing else. Why: [ADR-009](decisions/ADR-009-custom-rule-lifecycle.md).
+
+| To | Edit |
+| --- | --- |
+| Release a new version of `w01` | `version` in `deploy/tazama/rule/package.json` and `tag` in `overrides/rule-w01.yaml` |
+| Change its replicas | `replicaCount` in `overrides/rule-w01.yaml` |
+| Upgrade Tazama | `upstream.env` and `tazamaVersion` in `values.yaml` |
+
+`make tazama-diff` shows what would change. Then run `make aml-install`, or push to `main` if Argo CD is installed. A new image has to be in kind first: `make tazama-images` builds and loads it, together with the one Fraud simulates with.
+
+The first payments a new rule pod evaluates can take more than a second. On a busy machine some may get `503` and need a retry.
 
 ## Operate it
 
@@ -38,7 +52,8 @@ Do not run the failure scenarios during a canary: Flagger counts their 503 respo
 
 | Path | Content |
 | --- | --- |
-| `deploy/tazama/` | Pinned versions, scripts, message, rule and packages |
+| `gitops/tazama/` | Pinned Tazama version, installed rules and our overrides |
+| `deploy/tazama/` | Scripts, message, rule code and packages |
 | `deploy/app/overlays/aml/` | Three replicas, PostgreSQL, gateway and callback policy |
 | `services/transaction-api/src/risk/` | Client, callback, repository, listener and history reporter |
 | `tests/aml/` | Narrated demo (`demo.mjs`), scenarios and failures against the cluster |

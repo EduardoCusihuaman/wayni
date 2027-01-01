@@ -52,7 +52,7 @@ Extra evidence on top of the core path. Not required to validate the controller,
 
 Stops a suspicious transfer before money moves, using [Tazama](https://github.com/tazama-lf). It does not change the core demo. See [docs/aml-extension.md](docs/aml-extension.md).
 
-With it installed, `make gitops-up` adds GitLab and Argo CD, so the fraud team can change a rule through a merge request. See [docs/rules-from-gitlab.md](docs/rules-from-gitlab.md).
+With it installed, `make gitops-up` adds GitLab and Argo CD, so the fraud team can change a rule through a merge request. Argo CD also takes over Tazama itself, from [`gitops/`](gitops). See [docs/rules-from-gitlab.md](docs/rules-from-gitlab.md).
 
 The extension needs about 6 GB of memory for Docker, or 12 GB with GitLab. Tested on Linux (WSL2) with an Intel/AMD processor; the Tazama images do not exist for Apple chips.
 

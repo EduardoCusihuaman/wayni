@@ -1,6 +1,6 @@
 # ADR-009: Custom rules need their own lifecycle
 
-**Status:** Draft. The problem is agreed; the solution is not decided yet.
+**Status:** Accepted for the lab. The open questions at the end are still open.
 
 ## Context
 
@@ -8,7 +8,7 @@ A fraud rule has two parts that change at different times. The **program** is a 
 
 The Tazama engine supports custom rules: `w01` is one. A rule is a Node package installed in the official `rule-executer`, and the engine runs it like any other.
 
-The official Helmfile, at the commit pinned in [`versions.env`](../../deploy/tazama/versions.env), can also install a custom rule, but it treats it as part of the product. Every rule in `rules.enabled` shares:
+The official Helmfile, at the commit pinned in [`upstream.env`](../../gitops/tazama/upstream.env), can also install a custom rule, but it treats it as part of the product. Every rule in `rules.enabled` shares:
 
 - one image tag, `global.tazamaVersion`;
 - one registry, `rules.imageRegistry`;
@@ -31,10 +31,6 @@ We need to run our own rules in a critical payment flow, with images from a regi
 
 Mirroring the official images in our registry is needed anyway, because a payment flow should not depend on a public registry. It does not solve this problem: the shared tag remains.
 
-## Current workaround
-
-`w01` is installed outside the official Helmfile, as a separate Helm release that uses the official chart (see [`install.sh`](../../deploy/tazama/scripts/install.sh)). Its image uses the tag `:local`, so it has no real version yet.
-
 ## What a solution must do
 
 - Give each custom rule its own version, replicas and rollback.
@@ -44,16 +40,51 @@ Mirroring the official images in our registry is needed anyway, because a paymen
 - Add a new rule in as few changes as possible. This is the most likely change once in production.
 - Show in one place which rules are installed and in which version.
 
-## Options to evaluate
+## Decision
 
-1. **Fork the official Helmfile.** Full control, but every Tazama upgrade has to be merged by hand.
-2. **Use the official list and tag our images with the Tazama version.** Nothing to maintain, but it keeps the problem above.
-3. **Keep official rules in the official Helmfile and deploy ours from a small list of our own**, reusing the official chart. This is the preferred direction. A local render produced different versions and replicas per rule; it has not been deployed.
+Use the official Helmfile for every release, ours included, and keep only our differences as small files next to it.
+
+```text
+gitops/tazama/
+  upstream.env                  the pinned commit of the official Helmfile
+  values.yaml                   official settings we change, and the list of installed rules
+  overrides/rule-w01.yaml       version, replicas and address of our rule
+  overrides/event-director.yaml one file per release we adjust
+```
+
+Helmfile can select one release and add values to it. [`render.sh`](../../deploy/tazama/scripts/render.sh) renders the official releases as they are, and each release in `overrides/` with its file on top. A custom rule therefore inherits every variable and startup check that Tazama maintains, and we own about ten lines per rule.
+
+Argo CD runs that script as a plugin and applies the result. It always renders everything, so a partial sync cannot drop an override. Passwords come from a Secret and the rendered YAML is not stored in Git.
+
+## Consequences
+
+- A fix in `w01` is a new image tag in one file. Only `w01` restarts, and reverting the commit brings the old version back.
+- Upgrading Tazama is changing the commit and reading `make tazama-diff`. Our rules are not published again, but they must be tested against the new engine.
+- We still depend on names we do not own: the releases, `image`, `replicaCount` and `env`. Helm ignores an unknown value without warning, so the render looks for each override in the result and fails if it is missing.
+- A breaking change upstream can still cost work. This keeps our part small; it does not prevent the change.
+- Argo CD does not prune or self-heal here: removing a database must not depend on a commit. It can still undo a manual change once after each commit, even one that does not touch Tazama. The failure tests pause it with the `skip-reconcile` annotation.
+- Whoever can push to `gitops/` or to the render script decides what runs in the cluster.
+
+## Measured in the lab
+
+- Argo CD took over the running installation without restarting a pod.
+- A commit that changed the tag and replicas of `w01` was applied in 75 seconds, and its revert in 60. No other workload changed.
+- During that test 4 of 1,158 payments got `503 RISK_UNAVAILABLE`. Nothing was paid without a decision. Repeating the rollout by hand gave no failures in 4,974 payments, but the slowest took 1.4 s and the wallet gives up at 1.5 s. The likely cause is that a new pod answers its first messages slowly on a busy machine.
+
+## Alternatives considered
+
+- **Fork the official Helmfile.** Full control, but every upgrade has to be merged by hand.
+- **Use the official list and tag our images with the Tazama version.** Nothing to maintain, but it keeps the problem.
+- **Our own Helmfile over the official chart.** Independent versions, but we would copy about 20 variables that Tazama already maintains.
+- **Commit the rendered YAML.** Easy to review, at the cost of about 7,500 generated lines, with passwords in several objects that are not Secrets.
+
+Per-rule overrides in the official Helmfile would make these files unnecessary. Proposing that upstream is a good next step.
 
 ## Open questions
 
 - Who writes the code of a new rule: Engineering on request, or Fraud with review?
-- How does the image Fraud uses to simulate stay on the same rule versions as the cluster?
-- When does `RULE_VERSION` change? It is part of the address the network map uses (`sub-rule-w01@1.0.0`), so changing it also needs a change from Fraud.
+- `RULE_VERSION` is part of the address the network map uses (`sub-rule-w01@1.0.0`). Changing it needs both versions installed for a while, a change from Fraud, and a change in `RISK_EXPECTED_RULES` in the wallet, which otherwise stops paying. Not tested.
+- The image Fraud simulates with (`tazama-ci`) now contains the same rule image as the cluster, but someone has to build it again after a change.
+- There is no image registry in the lab: images are loaded into kind. A real installation needs one, with a copy of the official images.
 
 Rule Studio, a tool that ships with Tazama, is out of scope for now.
