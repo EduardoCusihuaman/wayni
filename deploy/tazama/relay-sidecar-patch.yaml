@@ -1,6 +1,10 @@
 # El chart no permite agregar labels al pod, y la inyección en un namespace sin
 # label se pide con un label. Helm conserva este cambio entre upgrades.
 spec:
+  # El relay figura listo antes de escuchar: al arrancar intenta bajar su plugin
+  # de internet. El anterior sigue hasta que el nuevo lleve este tiempo arriba.
+  # Mientras conviven puede llegar repetida una decisión, y no cambia nada.
+  minReadySeconds: 30
   template:
     metadata:
       labels:
