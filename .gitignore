@@ -11,3 +11,8 @@ coverage/
 
 # Contraseñas y tokens del GitLab local
 .gitops/
+
+# Terraform: providers and the state of the local emulator
+.terraform/
+*.tfstate
+*.tfstate.*
