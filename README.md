@@ -52,6 +52,14 @@ Extra evidence on top of the core path. Not required to validate the controller,
 
 Stops a suspicious transfer before money moves, using [Tazama](https://github.com/tazama-lf). It does not change the core demo. See [docs/aml-extension.md](docs/aml-extension.md).
 
+With it installed, `make gitops-up` adds GitLab and Argo CD, so the fraud team can change a rule through a merge request. See [docs/rules-from-gitlab.md](docs/rules-from-gitlab.md).
+
+The extension needs about 6 GB of memory for Docker, or 12 GB with GitLab. Tested on Linux (WSL2) with an Intel/AMD processor; the Tazama images do not exist for Apple chips.
+
+## Optional: AWS infrastructure - `make terraform-up`
+
+Describes the network, EKS, Aurora, Valkey and SQS with Terraform, and applies it to an AWS emulator inside the cluster. The wallet then uses the queue Terraform created. See [terraform/README.md](terraform/README.md).
+
 ## Manual Walkthrough
 
 To reproduce the demo step by step instead of running `make demo`, see [`docs/manual-flow.md`](./docs/manual-flow.md).
