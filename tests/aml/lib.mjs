@@ -228,11 +228,23 @@ export async function postFrom(namespace, target, container, body, node = 'node'
   return { status, result: status === 200 ? JSON.parse(text).result : undefined };
 }
 
+// Si Argo CD maneja Tazama, puede volver a prender lo que se apaga a propósito:
+// sincroniza una vez por commit, aunque no tenga la corrección automática.
+async function pauseArgo(paused) {
+  const value = paused ? '=true' : '-';
+  await kubectl('argocd', 'annotate', 'application', 'tazama', `argocd.argoproj.io/skip-reconcile${value}`, '--overwrite')
+    .catch((error) => {
+      if (!/not found|doesn't have a resource type/i.test(`${error.stderr ?? ''}${error.message}`)) throw error;
+    });
+}
+
 // Apaga o prende un componente de Tazama y espera a que el cambio termine.
 export async function scale(deployment, replicas) {
+  if (replicas === 0) await pauseArgo(true);
   await kubectl('tazama', 'scale', `deployment/${deployment}`, `--replicas=${replicas}`);
   if (replicas > 0) {
     await kubectl('tazama', 'rollout', 'status', `deployment/${deployment}`, '--timeout=180s');
+    await pauseArgo(false);
   } else {
     await waitFor(`${deployment} to stop`, async () =>
       !(await kubectl('tazama', 'get', 'pods', '-l', `app.kubernetes.io/name=${deployment}`, '-o', 'name')),

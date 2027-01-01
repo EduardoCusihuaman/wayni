@@ -26,6 +26,9 @@ spec:
         revision: main
         directories:
           - path: gitops/*
+  # Las pruebas pausan la aplicación con esta anotación mientras apagan piezas.
+  preservedFields:
+    annotations: [argocd.argoproj.io/skip-reconcile]
   syncPolicy:
     # Quitar Argo CD no desinstala nada.
     preserveResourcesOnDeletion: true
@@ -42,6 +45,6 @@ spec:
         server: https://kubernetes.default.svc
         namespace: "{{.path.basename}}"
       syncPolicy:
-        # Sin prune ni selfHeal: las pruebas apagan piezas a propósito, y borrar
-        # una base de datos no puede depender de un commit.
+        # Sin prune ni selfHeal: borrar una base de datos no puede depender de un
+        # commit, y un arreglo manual de urgencia tiene que poder quedarse.
         automated: {}
