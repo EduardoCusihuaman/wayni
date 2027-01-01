@@ -3,12 +3,12 @@
 # Fraude cambia reglas desde GitLab. Necesita la extensión instalada (aml-up).
 
 gitops-help:
-	@printf '%s\n' 'Rules from GitLab (optional, needs aml-up):'
+	@printf '%s\n' 'Rules from GitLab and Tazama from Argo CD (optional, needs aml-up):'
 	@printf '%s\n' '  make gitops-up         Install GitLab, its runner and Argo CD, and create the project'
 	@printf '%s\n' '  make gitops-demo       Run the whole story, from the change to the payment (about 15 minutes)'
 	@printf '%s\n' '  make gitops-status     Compare the package Git asks for with the one Tazama uses'
 	@printf '%s\n' '  make gitops-passwords  Show where to log in'
-	@printf '%s\n' '  make gitops-down       Remove GitLab and Argo CD, including their data'
+	@printf '%s\n' '  make gitops-down       Remove GitLab and Argo CD with their data; Tazama keeps running'
 
 gitops-up:
 	@deploy/gitlab/install.sh

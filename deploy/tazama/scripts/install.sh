@@ -73,7 +73,6 @@ fi
 
 step "Regla propia w01"
 build_rule
-kind load docker-image --name "$KIND_CLUSTER" "$RULE_IMAGE" >/dev/null 2>&1
 
 step "Tazama $(tazama_version), menos los releases con cambios"
 hf -l "$(not_overridden)" sync

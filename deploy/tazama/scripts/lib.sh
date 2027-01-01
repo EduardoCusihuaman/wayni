@@ -93,7 +93,7 @@ not_overridden() { overrides | sed 's/^/name!=/' | paste -sd,; }
 override() { sed -nE "s/^ *$2: *\"?([^\"#]*[^\"# ])\"? *(#.*)?\$/\1/p" "$GITOPS_DIR/overrides/$1.yaml"; }
 tazama_version() { sed -nE 's/^ *tazamaVersion: *"?([^"]+)"?$/\1/p' "$GITOPS_DIR/values.yaml"; }
 
-# Construye la regla propia con la versión que pide overrides/rule-w01.yaml.
+# Construye la regla propia, con la versión de overrides/rule-w01.yaml, y la carga en kind.
 build_rule() {
   local tag version
   tag=$(override rule-w01 tag)
@@ -101,4 +101,5 @@ build_rule() {
   [[ $tag == "$version" ]] || die "rule/package.json dice $version y overrides/rule-w01.yaml dice $tag"
   RULE_IMAGE=$(override rule-w01 repository):$tag
   docker build -q -t "$RULE_IMAGE" "$TAZAMA_DIR/rule" >/dev/null
+  kind load docker-image --name "$KIND_CLUSTER" "$RULE_IMAGE" >/dev/null 2>&1
 }

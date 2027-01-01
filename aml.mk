@@ -1,5 +1,5 @@
 .PHONY: aml-help aml-doctor aml-up aml-demo aml-demo-failure aml-test aml-down aml-status \
-	aml-install aml-deploy tazama-diff test-postgres
+	aml-install aml-deploy tazama-diff tazama-images test-postgres
 
 # Extensión opcional con Tazama. No cambia nada de los demás targets.
 AML_SCRIPTS := deploy/tazama/scripts
@@ -12,6 +12,7 @@ aml-help:
 	@printf '%s\n' '  make aml-demo-failure  Stop the rule and show that nothing is paid'
 	@printf '%s\n' '  make aml-test    Run every scenario, including provoked failures'
 	@printf '%s\n' '  make tazama-diff Show what gitops/tazama would change in the cluster'
+	@printf '%s\n' '  make tazama-images  Build and load w01 and the image Fraud simulates with'
 	@printf '%s\n' '  make aml-down    Remove the extension and keep its data'
 
 aml-doctor: doctor
@@ -45,17 +46,24 @@ aml-deploy: scenario-clean
 	@$(AML_SCRIPTS)/app-secrets.sh
 	@$(AML_SCRIPTS)/restrictions.sh reload
 	@printf '%b\n' '$(LOG_STEP) Deploying three transaction-api replicas with PostgreSQL'
+	@# MiniStack pierde las colas al reiniciarse: el Job tiene que volver a correr.
+	@kubectl -n ministack delete job ministack-bootstrap-receipt-commands --ignore-not-found >/dev/null
 	@kubectl apply -k deploy/app/overlays/aml >/dev/null
 	@kubectl -n wayni rollout status statefulset/wallet-postgres --timeout=180s
 	@kubectl -n wayni rollout restart deployment/ledger-service deployment/transaction-api >/dev/null
 	@kubectl -n wayni rollout status deployment/ledger-service --timeout=180s
 	@kubectl -n wayni rollout status deployment/transaction-api --timeout=300s
 
-# Las líneas con contraseñas no se muestran.
+# La regla propia y la imagen con la que simula Fraude, con la misma versión.
+tazama-images:
+	@deploy/tazama/ci/build.sh
+
+# No muestra contraseñas ni lo que anotan Kubernetes y Argo CD.
 tazama-diff:
 	@set -euo pipefail; \
 	manifests=$$($(AML_SCRIPTS)/render.sh); \
-	changes=$$(printf '%s\n' "$$manifests" | kubectl -n tazama diff -f - || [ $$? -eq 1 ]); \
+	changes=$$(printf '%s\n' "$$manifests" | \
+		KUBECTL_EXTERNAL_DIFF='diff -u -N -Itracking-id -Igeneration -IapiVersion' kubectl -n tazama diff -f - || [ $$? -eq 1 ]); \
 	if [ -n "$$changes" ]; then printf '%s\n' "$$changes" | grep -viE 'password|secret|://'; \
 	else printf '%b\n' '$(LOG_OK) No differences.'; fi
 
@@ -72,7 +80,10 @@ aml-status:
 	@kubectl -n tazama get pods
 	@kubectl -n wayni get deploy,statefulset,pods
 
+# El control va primero: todo lo que sigue ya cambia la billetera.
 aml-down:
+	@if kubectl -n argocd get application tazama >/dev/null 2>&1; then \
+		printf '%s\n' 'Argo CD manages Tazama and would install it again: run "make gitops-down" first'; exit 1; fi
 	@printf '%b\n' '$(LOG_STEP) Restoring the core application'
 	@kubectl apply -k deploy/app/overlays/core >/dev/null
 	@kubectl -n wayni rollout status deployment/ledger-service --timeout=180s
