@@ -24,7 +24,7 @@ gitops-status:
 	@deploy/gitlab/status.sh
 
 gitops-passwords:
-	@printf '%s\n' 'GitLab: http://gitlab.wayni.test:8080' 'Argo CD: http://argocd.wayni.test:8080'
+	@printf '%s\n' 'GitLab: http://gitlab.wayni.127.0.0.1.nip.io:8080' 'Argo CD: http://argocd.wayni.127.0.0.1.nip.io:8080'
 	@cat .gitops/users.txt
 	@sed 's/^GITLAB_ROOT_PASSWORD=/root /' .gitops/gitlab.env
 	@printf 'argocd admin '; kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo

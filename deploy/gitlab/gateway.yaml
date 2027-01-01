@@ -15,7 +15,7 @@ spec:
         name: http-gitlab
         protocol: HTTP
       hosts:
-        - gitlab.wayni.test
+        - gitlab.wayni.127.0.0.1.nip.io
 ---
 apiVersion: networking.istio.io/v1
 kind: VirtualService
@@ -24,7 +24,7 @@ metadata:
   namespace: gitlab
 spec:
   hosts:
-    - gitlab.wayni.test
+    - gitlab.wayni.127.0.0.1.nip.io
   gateways:
     - gitlab
   http:

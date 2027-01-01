@@ -7,7 +7,7 @@ metadata:
   namespace: argocd
 spec:
   sourceRepos:
-    - http://gitlab.wayni.test:8080/fraude/tazama-reglas.git
+    - http://gitlab.wayni.127.0.0.1.nip.io:8080/fraude/tazama-reglas.git
   destinations:
     - server: https://kubernetes.default.svc
       namespace: tazama
@@ -24,7 +24,7 @@ metadata:
 spec:
   project: reglas
   source:
-    repoURL: http://gitlab.wayni.test:8080/fraude/tazama-reglas.git
+    repoURL: http://gitlab.wayni.127.0.0.1.nip.io:8080/fraude/tazama-reglas.git
     targetRevision: entregas
     path: manifiestos
   destination:

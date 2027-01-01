@@ -6,10 +6,10 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 # Contraseñas y tokens generados. Está en .gitignore.
 STATE_DIR=${GITOPS_STATE_DIR:-$ROOT/.gitops}
 KUBE_CONTEXT=${KUBE_CONTEXT:-kind-wayni-local}
-GITLAB_URL=http://gitlab.wayni.test:8080
+GITLAB_URL=http://gitlab.wayni.127.0.0.1.nip.io:8080
 PROJECT=fraude%2Ftazama-reglas
-# No depende de /etc/hosts.
-RESOLVE=gitlab.wayni.test:8080:127.0.0.1
+# nip.io resuelve a esta máquina; con esto los scripts no necesitan ni eso.
+RESOLVE=gitlab.wayni.127.0.0.1.nip.io:8080:127.0.0.1
 
 step() { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }

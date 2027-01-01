@@ -54,7 +54,7 @@ spec:
                   key: GITLAB_ROOT_PASSWORD
             - name: GITLAB_OMNIBUS_CONFIG
               value: |
-                external_url 'http://gitlab.wayni.test:8080'
+                external_url 'http://gitlab.wayni.127.0.0.1.nip.io:8080'
                 nginx['listen_port'] = 80
                 # Con 0, esta versión carga dos veces su esquema GraphQL y no arranca.
                 puma['worker_processes'] = 1
@@ -75,7 +75,7 @@ spec:
               port: http
               httpHeaders:
                 - name: Host
-                  value: gitlab.wayni.test:8080
+                  value: gitlab.wayni.127.0.0.1.nip.io:8080
             periodSeconds: 10
             timeoutSeconds: 10
             failureThreshold: 120

@@ -9,7 +9,15 @@ make gitops-status   # the package Git asks for against the one Tazama uses
 make gitops-down     # removes GitLab and Argo CD with their data
 ```
 
-To open GitLab and Argo CD in a browser, add `127.0.0.1 gitlab.wayni.test argocd.wayni.test` to the hosts file, and run `make gitops-passwords`.
+Open GitLab at <http://gitlab.wayni.127.0.0.1.nip.io:8080> and Argo CD at <http://argocd.wayni.127.0.0.1.nip.io:8080>; `make gitops-passwords` shows the users. [nip.io](https://nip.io) is a public DNS service that resolves those names to your own machine. Without internet, or if your network blocks it, add this line to the hosts file:
+
+```text
+127.0.0.1 gitlab.wayni.127.0.0.1.nip.io argocd.wayni.127.0.0.1.nip.io
+```
+
+Any other name on port 8080 reaches the wallet.
+
+Tested on Linux (WSL2) with an Intel/AMD processor. Docker needs about 12 GB for everything, or 6 GB for the AML extension alone. Not tested on macOS: the Tazama images only exist for Intel/AMD, so Apple chips would emulate them, and some scripts use Linux options.
 
 ## How a change reaches the wallet
 

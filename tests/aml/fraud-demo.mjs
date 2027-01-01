@@ -34,7 +34,7 @@ function gitlab(token, method, path, body) {
   return new Promise((resolve, reject) => {
     const request = http.request({
       host: '127.0.0.1', port: 8080, method, path: `/api/v4/projects/fraude%2Ftazama-reglas${path}`,
-      headers: { host: 'gitlab.wayni.test:8080', 'private-token': token, 'content-type': 'application/json' },
+      headers: { host: 'gitlab.wayni.127.0.0.1.nip.io:8080', 'private-token': token, 'content-type': 'application/json' },
     }, (response) => {
       let text = '';
       response.on('data', (chunk) => (text += chunk)).on('end', () => {

@@ -13,7 +13,7 @@ spec:
         name: http-argocd
         protocol: HTTP
       hosts:
-        - argocd.wayni.test
+        - argocd.wayni.127.0.0.1.nip.io
 ---
 apiVersion: networking.istio.io/v1
 kind: VirtualService
@@ -22,7 +22,7 @@ metadata:
   namespace: argocd
 spec:
   hosts:
-    - argocd.wayni.test
+    - argocd.wayni.127.0.0.1.nip.io
   gateways:
     - argocd
   http:

@@ -19,4 +19,7 @@ if ! k -n argocd get secret tazama-reglas-repo >/dev/null 2>&1; then
   ) >/dev/null
   k -n argocd label secret tazama-reglas-repo argocd.argoproj.io/secret-type=repository >/dev/null
 fi
+# La dirección puede cambiar; las credenciales se conservan.
+k -n argocd patch secret tazama-reglas-repo --type merge \
+  -p "{\"stringData\":{\"url\":\"$GITLAB_URL/fraude/tazama-reglas.git\"}}" >/dev/null
 k apply -f "$ROOT/deploy/argocd/application.yaml" >/dev/null
