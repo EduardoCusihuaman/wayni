@@ -1,0 +1,35 @@
+# Aplica lo que el pipeline deja en la rama "entregas". El Job publica las reglas
+# en Tazama; Argo CD no toca ninguna otra cosa del namespace.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: reglas
+  namespace: argocd
+spec:
+  sourceRepos:
+    - http://gitlab.wayni.test:8080/fraude/tazama-reglas.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: tazama
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - { group: "", kind: ConfigMap }
+    - { group: batch, kind: Job }
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tazama-reglas
+  namespace: argocd
+spec:
+  project: reglas
+  source:
+    repoURL: http://gitlab.wayni.test:8080/fraude/tazama-reglas.git
+    targetRevision: entregas
+    path: manifiestos
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tazama
+  syncPolicy:
+    automated:
+      selfHeal: true

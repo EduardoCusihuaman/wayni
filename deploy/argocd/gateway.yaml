@@ -1,0 +1,33 @@
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: argocd
+  namespace: argocd
+spec:
+  selector:
+    app: istio-ingress
+    istio: ingress
+  servers:
+    - port:
+        number: 80
+        name: http-argocd
+        protocol: HTTP
+      hosts:
+        - argocd.wayni.test
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: argocd
+  namespace: argocd
+spec:
+  hosts:
+    - argocd.wayni.test
+  gateways:
+    - argocd
+  http:
+    - route:
+        - destination:
+            host: argocd-server
+            port:
+              number: 80

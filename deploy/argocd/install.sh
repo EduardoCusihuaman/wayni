@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Instala Argo CD y lo conecta con la rama "entregas". Se puede volver a correr.
+source "$(dirname "$0")/../gitlab/lib.sh"
+load_tokens
+
+step "Argo CD"
+helm repo add argo https://argoproj.github.io/argo-helm --force-update >/dev/null
+helm --kube-context "$KUBE_CONTEXT" upgrade --install argocd argo/argo-cd --version 10.21.2 \
+  -n argocd --create-namespace -f "$ROOT/deploy/argocd/values.yaml" --wait --timeout 10m >/dev/null
+k apply -f "$ROOT/deploy/argocd/gateway.yaml" >/dev/null
+
+if ! k -n argocd get secret tazama-reglas-repo >/dev/null 2>&1; then
+  # Solo lectura y solo de este proyecto.
+  deploy=$(api "$ROOT_TOKEN" POST "projects/$PROJECT/deploy_tokens" name=argocd 'scopes[]=read_repository')
+  k -n argocd create secret generic tazama-reglas-repo --from-env-file=<(
+    echo type=git
+    echo "url=$GITLAB_URL/fraude/tazama-reglas.git"
+    jq -r '"username=\(.username)\npassword=\(.token)"' <<<"$deploy"
+  ) >/dev/null
+  k -n argocd label secret tazama-reglas-repo argocd.argoproj.io/secret-type=repository >/dev/null
+fi
+k apply -f "$ROOT/deploy/argocd/application.yaml" >/dev/null

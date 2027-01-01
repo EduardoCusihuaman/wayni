@@ -1,0 +1,15 @@
+# Solo lo necesario para sincronizar un repositorio.
+dex:
+  enabled: false
+notifications:
+  enabled: false
+applicationSet:
+  replicas: 0
+configs:
+  params:
+    # TLS queda afuera: entra por el Istio del laboratorio.
+    server.insecure: true
+  cm:
+    # De fábrica revisa Git cada 2 a 3 minutos: mucho para una demo.
+    timeout.reconciliation: 20s
+    timeout.reconciliation.jitter: 0s
