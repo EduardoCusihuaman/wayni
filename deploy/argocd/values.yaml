@@ -1,10 +1,8 @@
-# Solo lo necesario para sincronizar un repositorio.
+# Solo lo necesario para sincronizar repositorios.
 dex:
   enabled: false
 notifications:
   enabled: false
-applicationSet:
-  replicas: 0
 configs:
   params:
     # TLS queda afuera: entra por el Istio del laboratorio.
@@ -13,3 +11,43 @@ configs:
     # De fábrica revisa Git cada 2 a 3 minutos: mucho para una demo.
     timeout.reconciliation: 20s
     timeout.reconciliation.jitter: 0s
+  # Argo CD no entiende Helmfile. El plugin se usa solo en las carpetas que tienen
+  # un upstream.env; las demás son YAML, Kustomize o Helm, como siempre.
+  cmp:
+    create: true
+    plugins:
+      helmfile:
+        discover:
+          fileName: ./upstream.env
+        generate:
+          command: [bash, ../../deploy/tazama/scripts/render.sh]
+repoServer:
+  extraContainers:
+    - name: helmfile
+      image: ghcr.io/helmfile/helmfile:v1.10.0
+      command: [/var/run/argocd/argocd-cmp-server]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        allowPrivilegeEscalation: false
+        capabilities: { drop: [ALL] }
+      env:
+        - { name: HOME, value: /tmp }
+        - { name: HELM_CACHE_HOME, value: /tmp/helm/cache }
+        - { name: HELM_CONFIG_HOME, value: /tmp/helm/config }
+        - { name: HELM_DATA_HOME, value: /tmp/helm/data }
+        - { name: TAZAMA_STATE_DIR, value: /tmp/tazama }
+        - { name: TAZAMA_SECRETS_DIR, value: /tazama-secrets }
+      volumeMounts:
+        - { name: var-files, mountPath: /var/run/argocd }
+        - { name: plugins, mountPath: /home/argocd/cmp-server/plugins }
+        - { name: cmp-config, mountPath: /home/argocd/cmp-server/config/plugin.yaml, subPath: helmfile.yaml }
+        - { name: cmp-tmp, mountPath: /tmp }
+        - { name: tazama-secrets, mountPath: /tazama-secrets, readOnly: true }
+  volumes:
+    - name: cmp-config
+      configMap: { name: argocd-cmp-cm }
+    - name: cmp-tmp
+      emptyDir: {}
+    - name: tazama-secrets
+      secret: { secretName: tazama-render }

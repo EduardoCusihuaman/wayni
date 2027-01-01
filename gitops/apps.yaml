@@ -1,0 +1,47 @@
+# Cada carpeta de gitops/ es una aplicación. Se aplica una vez; sumar otra es
+# sumar una carpeta.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: plataforma
+  namespace: argocd
+spec:
+  sourceRepos:
+    - https://github.com/EduardoCusihuaman/wayni.git
+  destinations:
+    - { server: https://kubernetes.default.svc, namespace: tazama }
+  clusterResourceWhitelist: []
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: gitops
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: [missingkey=error]
+  generators:
+    - git:
+        repoURL: https://github.com/EduardoCusihuaman/wayni.git
+        revision: main
+        directories:
+          - path: gitops/*
+  syncPolicy:
+    # Quitar Argo CD no desinstala nada.
+    preserveResourcesOnDeletion: true
+  template:
+    metadata:
+      name: "{{.path.basename}}"
+    spec:
+      project: plataforma
+      source:
+        repoURL: https://github.com/EduardoCusihuaman/wayni.git
+        targetRevision: main
+        path: "{{.path.path}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{.path.basename}}"
+      syncPolicy:
+        # Sin prune ni selfHeal: las pruebas apagan piezas a propósito, y borrar
+        # una base de datos no puede depender de un commit.
+        automated: {}
