@@ -1,0 +1,39 @@
+# Changing a rule from GitLab
+
+Optional, on top of the [AML extension](aml-extension.md). Fraud changes a rule in GitLab, the merge request shows what it improves and what it breaks, and after the merge the wallet behaves differently. Everything runs in the same kind cluster.
+
+```bash
+make gitops-up       # needs make aml-up; the first run downloads several GB
+make gitops-demo     # the whole story, about 15 minutes
+make gitops-status   # the package Git asks for against the one Tazama uses
+make gitops-down     # removes GitLab and Argo CD with their data
+```
+
+To open GitLab and Argo CD in a browser, add `127.0.0.1 gitlab.wayni.test argocd.wayni.test` to the hosts file, and run `make gitops-passwords`.
+
+## How a change reaches the wallet
+
+1. Caro (Developer) edits `rules/w01.json` in `fraude/tazama-reglas` and opens a merge request.
+2. The `casos-de-fraude` job starts a whole Tazama inside one pod, runs the cases with the current and the proposed package, and comments the result. A failed mandatory case blocks the merge.
+3. Her boss (Maintainer) merges. Nobody can push to `main`, and Caro cannot merge.
+4. The `entregar` job gives the package its number and writes it to the `entregas` branch.
+5. Argo CD sees the branch and runs a Job that loads and activates the package. If it fails, the previous package stays.
+
+Reverting the merge request goes back: the old package is activated again and no number is reused.
+
+## Where things are
+
+| Path | Content |
+| --- | --- |
+| `deploy/gitlab/` | GitLab, runner, users and permissions |
+| `deploy/gitlab/tazama-reglas/` | Initial content of the project; afterwards GitLab is the source |
+| `deploy/argocd/` | Argo CD and the application that follows `entregas` |
+| `deploy/tazama/ci/` | The `tazama-ci` image, built from the official Tazama images |
+| `tests/aml/fraud-demo.mjs` | The story, with each user's own token |
+
+## Limits
+
+- Without a paid license, whoever can merge can also approve their own change.
+- The checks run from the merge request's own branch. A change to `ci/` or `.gitlab-ci.yml` can weaken them, so the reviewer has to look at those files.
+- Argo CD does not notice a package activated by hand, outside Git. `make gitops-status` does.
+- `tazama-ci` starts from an empty database. It tests the cases, not real traffic.

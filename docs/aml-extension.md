@@ -44,3 +44,5 @@ Do not run the failure scenarios during a canary: Flagger counts their 503 respo
 | `tests/aml/` | Narrated demo (`demo.mjs`), scenarios and failures against the cluster |
 
 `make test-postgres` checks the coordination between replicas without a cluster.
+
+Fraud can also change the rules from GitLab: see [rules-from-gitlab.md](rules-from-gitlab.md).
