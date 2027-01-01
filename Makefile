@@ -62,6 +62,7 @@ include dev.mk
 include infra.mk
 include aml.mk
 include gitops.mk
+include terraform.mk
 
 .PHONY: help doctor setup demo bluegreen preview canary rollback status clean
 
@@ -85,6 +86,10 @@ help:
 	@printf '%s\n' '  make docker-build     Build all local Docker images'
 	@printf '%s\n' ''
 	@$(MAKE) --no-print-directory aml-help
+	@printf '%s\n' ''
+	@$(MAKE) --no-print-directory gitops-help
+	@printf '%s\n' ''
+	@$(MAKE) --no-print-directory terraform-help
 
 doctor:
 	@set -euo pipefail; \
