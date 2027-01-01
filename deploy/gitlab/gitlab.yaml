@@ -58,6 +58,9 @@ spec:
                 nginx['listen_port'] = 80
                 # Con 0, esta versión carga dos veces su esquema GraphQL y no arranca.
                 puma['worker_processes'] = 1
+                # De fábrica recicla el proceso a los 1500 MB, y ya arranca con 1440: cada
+                # tanto cortaba el pedido en curso con un 502.
+                puma['per_worker_max_memory_mb'] = 3000
                 sidekiq['concurrency'] = 10
                 prometheus_monitoring['enable'] = false
                 gitlab_kas['enable'] = false
