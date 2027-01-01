@@ -1,0 +1,7 @@
+# El chart apunta por error a la raíz de Keycloak.
+env:
+  AUTH_HEALTH_URL: http://auth-service:3020/health
+  AUTH_TOKEN_URL: http://auth-service:3020/v1/auth/login
+# La única identidad que puede llamar al callback de la billetera.
+serviceAccount:
+  create: true

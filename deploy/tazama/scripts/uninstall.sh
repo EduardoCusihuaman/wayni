@@ -5,6 +5,10 @@ source "$(dirname "$0")/lib.sh"
 
 [[ -f $STATE_DIR/state-values.yaml ]] || exit 0
 
+k -n argocd get application tazama >/dev/null 2>&1 &&
+  die "Argo CD maneja Tazama y lo volvería a instalar: corré antes make gitops-down"
+
 step "Quitando Tazama"
-helm --kube-context "$KUBE_CONTEXT" -n tazama uninstall rule-w01 --ignore-not-found >/dev/null
 hf destroy >/dev/null
+# Lo que haya instalado Argo CD no figura en Helm.
+"$TAZAMA_DIR/scripts/render.sh" | k delete --ignore-not-found -f - >/dev/null

@@ -1,18 +1,15 @@
 #!/usr/bin/env bash
 # Instala Tazama con el Helmfile oficial, sin fork. Se puede volver a correr.
 #
-# Un "helmfile sync" completo devolvería event-director, relay-service-ea y dems
-# a los valores originales: siempre hay que pasar por este script.
+# Un "helmfile sync" completo borraría lo que está en gitops/tazama/overrides:
+# siempre hay que pasar por este script.
 source "$(dirname "$0")/lib.sh"
 
 random_password() { openssl rand -hex 16; }
 
 checkout() {
   step "Tazama Helm en $TAZAMA_HELM_COMMIT"
-  mkdir -p "$STATE_DIR"
-  [[ -d $HELM_CHECKOUT/.git ]] || git clone -q "$TAZAMA_HELM_REPO" "$HELM_CHECKOUT"
-  git -C "$HELM_CHECKOUT" cat-file -e "$TAZAMA_HELM_COMMIT^{commit}" 2>/dev/null ||
-    git -C "$HELM_CHECKOUT" fetch -q origin
+  fetch_upstream
   git -C "$HELM_CHECKOUT" -c advice.detachedHead=false checkout -q "$TAZAMA_HELM_COMMIT"
 
   # Se generan una sola vez: cambiarlos después de iniciar Postgres deja a los
@@ -32,19 +29,8 @@ EOF
   source "$STATE_DIR/users.env"
 
   (umask 077; cat >"$STATE_DIR/state-values.yaml" <<EOF
-global:
-  tazamaVersion: "$TAZAMA_VERSION"
-auth:
-  authenticated: false
-install:
-  dems: true
-rules:
-  enabled: ["901", "902"]
 relay:
-  ea:
-    transport: rest
   rest:
-    url: http://transaction-api.$APP_NAMESPACE:3000/internal/tazama/results
     authUsername: $RELAY_USER
     authPassword: $RELAY_PASSWORD
 EOF
@@ -76,41 +62,30 @@ rm -f /tmp/kcadm.config
 EOF
 }
 
-install_rule() {
-  step "Regla propia w01"
-  docker build -q -t "$RULE_IMAGE" "$TAZAMA_DIR/rule" >/dev/null
-  kind load docker-image --name "$KIND_CLUSTER" "$RULE_IMAGE" >/dev/null 2>&1
-  local id
-  id=$(docker image inspect -f '{{.Id}}' "$RULE_IMAGE")
-  helm --kube-context "$KUBE_CONTEXT" -n tazama upgrade --install rule-w01 \
-    "$HELM_CHECKOUT/charts/tazama-workload" \
-    -f "$HELM_CHECKOUT/core/values/db-passwords.yaml" \
-    -f "$TAZAMA_DIR/rule/values.yaml" \
-    --set-string "image.repository=${RULE_IMAGE%:*},image.tag=${RULE_IMAGE##*:}" \
-    --set-string "podAnnotations.image-id=${id#sha256:}" \
-    --wait --timeout 5m >/dev/null
-}
-
 checkout
 
-step "Tazama $TAZAMA_VERSION, menos los tres releases con cambios"
-hf -l 'name!=event-director,name!=relay-service-ea,name!=dems' sync
+# Argo CD ya lo instala desde Git: dos dueños se pisarían.
+if k -n argocd get application tazama >/dev/null 2>&1; then
+  step "Tazama lo maneja Argo CD: los cambios se suben a Git"
+  create_users
+  exit 0
+fi
+
+step "Regla propia w01"
+build_rule
+kind load docker-image --name "$KIND_CLUSTER" "$RULE_IMAGE" >/dev/null 2>&1
+
+step "Tazama $(tazama_version), menos los releases con cambios"
+hf -l "$(not_overridden)" sync
 
 create_users
 
-step "Event Director $EVENT_DIRECTOR_VERSION, relay REST y DEMS"
-hf -l name=event-director sync --set "image.tag=$EVENT_DIRECTOR_VERSION"
-# El chart apunta por error a la raíz de Keycloak. La cuenta de servicio propia
-# es la única identidad que puede llamar al callback.
-hf -l name=relay-service-ea sync \
-  --set env.AUTH_HEALTH_URL=http://auth-service:3020/health \
-  --set env.AUTH_TOKEN_URL=http://auth-service:3020/v1/auth/login \
-  --set serviceAccount.create=true
-# El chart publica en dems.notification.response, que nadie escucha.
-hf -l name=dems sync --set env.PRODUCER_STREAM=event-director
+for release in $(overrides); do
+  step "$release"
+  hf -l "name=$release" sync --values "$GITOPS_DIR/overrides/$release.yaml"
+done
 
 step "Sidecar de Istio en el relay"
-kt patch deployment relay-service-ea --patch-file "$TAZAMA_DIR/relay-sidecar-patch.yaml"
+# Helm conserva este cambio entre upgrades.
+kt patch deployment relay-service-ea --patch-file "$GITOPS_DIR/relay-sidecar.yaml"
 kt rollout status deployment/relay-service-ea --timeout=180s
-
-install_rule

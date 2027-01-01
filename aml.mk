@@ -1,5 +1,5 @@
 .PHONY: aml-help aml-doctor aml-up aml-demo aml-demo-failure aml-test aml-down aml-status \
-	aml-install aml-deploy test-postgres
+	aml-install aml-deploy tazama-diff test-postgres
 
 # Extensión opcional con Tazama. No cambia nada de los demás targets.
 AML_SCRIPTS := deploy/tazama/scripts
@@ -11,6 +11,7 @@ aml-help:
 	@printf '%s\n' '  make aml-demo    Walk through the main cases, showing each decision'
 	@printf '%s\n' '  make aml-demo-failure  Stop the rule and show that nothing is paid'
 	@printf '%s\n' '  make aml-test    Run every scenario, including provoked failures'
+	@printf '%s\n' '  make tazama-diff Show what gitops/tazama would change in the cluster'
 	@printf '%s\n' '  make aml-down    Remove the extension and keep its data'
 
 aml-doctor: doctor
@@ -18,7 +19,7 @@ aml-doctor: doctor
 	for tool in helmfile git jq openssl $(NODE); do \
 		command -v "$$tool" >/dev/null 2>&1 || { printf 'missing required tool: %s\n' "$$tool"; exit 1; }; \
 	done; \
-	source deploy/tazama/versions.env; \
+	source gitops/tazama/upstream.env; \
 	version=$$(helmfile version -o short 2>/dev/null | tr -d v); \
 	if [ "$$(printf '%s\n' "$$HELMFILE_MIN_VERSION" "$$version" | sort -V | head -1)" != "$$HELMFILE_MIN_VERSION" ]; then \
 		printf 'helmfile %s or newer is required, found %s\n' "$$HELMFILE_MIN_VERSION" "$$version"; \
@@ -49,6 +50,14 @@ aml-deploy: scenario-clean
 	@kubectl -n wayni rollout restart deployment/ledger-service deployment/transaction-api >/dev/null
 	@kubectl -n wayni rollout status deployment/ledger-service --timeout=180s
 	@kubectl -n wayni rollout status deployment/transaction-api --timeout=300s
+
+# Las líneas con contraseñas no se muestran.
+tazama-diff:
+	@set -euo pipefail; \
+	manifests=$$($(AML_SCRIPTS)/render.sh); \
+	changes=$$(printf '%s\n' "$$manifests" | kubectl -n tazama diff -f - || [ $$? -eq 1 ]); \
+	if [ -n "$$changes" ]; then printf '%s\n' "$$changes" | grep -viE 'password|secret|://'; \
+	else printf '%b\n' '$(LOG_OK) No differences.'; fi
 
 aml-demo:
 	@$(NODE) tests/aml/demo.mjs

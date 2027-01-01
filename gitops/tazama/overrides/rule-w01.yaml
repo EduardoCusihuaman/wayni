@@ -1,0 +1,10 @@
+# Regla propia: tiene su versión, sus réplicas y su vuelta atrás.
+replicaCount: 1
+image:
+  repository: wallet-rule-w01
+  tag: "1.0.0"
+env:
+  # La dirección que usa el mapa de Fraude (w01@1.0.0). Solo cambia si la regla
+  # puede decidir distinto; una corrección cambia nada más que image.tag.
+  RULE_VERSION: "1.0.0"
+  FUNCTION_NAME: rule-w01-rel-1-0-0

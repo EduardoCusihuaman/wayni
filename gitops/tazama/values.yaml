@@ -1,0 +1,15 @@
+# Valores del Helmfile oficial. Lo que no está acá usa lo que trae Tazama.
+global:
+  tazamaVersion: "4.0.0"
+auth:
+  authenticated: false
+install:
+  dems: true
+rules:
+  # Las reglas instaladas. Una propia necesita además su archivo en overrides/.
+  enabled: ["901", "902", "w01"]
+relay:
+  ea:
+    transport: rest
+  rest:
+    url: http://transaction-api.wayni:3000/internal/tazama/results

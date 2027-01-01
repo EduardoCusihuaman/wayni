@@ -1,0 +1,3 @@
+# El chart publica en dems.notification.response, que nadie escucha.
+env:
+  PRODUCER_STREAM: event-director
