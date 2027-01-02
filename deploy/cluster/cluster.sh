@@ -24,8 +24,11 @@ start_emulator() {
   die "the cluster did not start: check docker logs wayni-aws-floci-1"
 }
 
-# The state describes what is in the emulator: one is useless without the other.
-forget_state() { rm -f "$ROOT"/terraform/terraform.tfstate{,.backup}; }
+# These describe what is in the cluster and are useless without it: the Terraform
+# state and the GitLab tokens, which a new GitLab would reject.
+forget_state() {
+  rm -f "$ROOT"/terraform/terraform.tfstate{,.backup} "$ROOT"/.gitops/{gitlab.env,tokens.env,users.txt}
+}
 
 # Uses the administrator's certificate, taken from the node. With real AWS this
 # would be `aws eks update-kubeconfig`.
