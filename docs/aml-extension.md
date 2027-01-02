@@ -14,7 +14,7 @@ make aml-test   # every scenario; restarts pods and takes about 7 minutes
 make aml-down   # back to the core app; volumes, secrets and .tazama/ are kept
 ```
 
-The first `make aml-up` downloads many images: it took 28 minutes here, with long stretches without output. Installing again after `make aml-down` took 16.
+The first `make aml-up` downloads many images: it took 23 minutes here, with long stretches without output.
 
 Never run a full `helmfile sync` by hand: it drops what is in `gitops/tazama/overrides/`. Use `make aml-install`.
 
@@ -31,6 +31,15 @@ Never run a full `helmfile sync` by hand: it drops what is in `gitops/tazama/ove
 `make tazama-diff` shows what would change. Then run `make aml-install`, or push to `main` if Argo CD is installed. A new image has to be in the cluster first: `make tazama-images` builds and loads it, together with the one Fraud simulates with.
 
 The first payments a new rule pod evaluates can take more than a second. On a busy machine some may get `503` and need a retry.
+
+## If NATS goes down
+
+Its pod comes back, but Tazama may not reconnect: everything says `Running` and every payment answers `503`. [ADR-011](decisions/ADR-011-nats-in-kubernetes.md) explains why. Restart its services:
+
+```bash
+kubectl -n tazama rollout restart deployment
+deploy/tazama/scripts/restrictions.sh reload   # Valkey restarted too, and it was empty
+```
 
 ## After restarting Docker or the computer
 
