@@ -1,5 +1,5 @@
 .PHONY: \
-	build build-ts build-ledger \
+	deps build build-ts build-ledger \
 	lint lint-ts lint-fix lint-go \
 	typecheck typecheck-ts \
 	test test-ts test-go test-integration test-e2e test-worker-e2e test-prometheus \
@@ -11,7 +11,14 @@ build: build-ts build-ledger
 lint: lint-ts lint-go
 typecheck: typecheck-ts
 test: test-ts test-go
-verify: lint typecheck test test-integration test-e2e test-worker-e2e build
+verify: deps lint typecheck test test-integration test-e2e test-worker-e2e build
+
+# A fresh clone has no node_modules.
+deps:
+	@set -euo pipefail; \
+	for dir in $(TS_SERVICE_DIRS); do \
+		[ -d "$$dir/node_modules" ] || $(PNPM) --dir "$$dir" install --frozen-lockfile; \
+	done
 
 build-ts lint-ts typecheck-ts test-ts:
 	@set -euo pipefail; \
