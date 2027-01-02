@@ -193,7 +193,7 @@ async function createQueue(client: SQSClient): Promise<string> {
   );
 
   if (!response.QueueUrl) {
-    throw new Error('MiniStack did not return a QueueUrl');
+    throw new Error('The emulator did not return a QueueUrl');
   }
 
   return response.QueueUrl;

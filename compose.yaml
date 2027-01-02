@@ -2,7 +2,7 @@ name: wayni
 
 x-aws-local: &aws-local
   AWS_REGION: us-east-1
-  AWS_ENDPOINT_URL: http://ministack:4566
+  AWS_ENDPOINT_URL: http://floci:4566
   AWS_ACCESS_KEY_ID: test
   AWS_SECRET_ACCESS_KEY: test
 
@@ -26,40 +26,37 @@ x-node-healthcheck: &node-healthcheck
   start_period: 10s
 
 services:
-  ministack:
-    image: ministackorg/ministack:1.6.6
-    environment:
-      LOG_LEVEL: INFO
-      PERSIST_STATE: "0"
+  floci:
+    image: floci/floci:2.8.0
     ports:
       - name: aws
         target: 4566
-        published: "${MINISTACK_PORT:-4566}"
+        published: "${FLOCI_DEV_PORT:-4566}"
         protocol: tcp
         app_protocol: http
 
-  ministack-ready:
+  floci-ready:
     <<: *curl-one-shot
     depends_on:
-      ministack:
+      floci:
         condition: service_started
     command:
       - /bin/sh
       - -ec
       - >-
-        until curl -fsS http://ministack:4566/_ministack/health >/dev/null;
+        until curl -fsS http://floci:4566/_floci/health >/dev/null;
         do sleep 1; done
 
   receipt-queue:
     <<: *curl-one-shot
     depends_on:
-      ministack-ready:
+      floci-ready:
         condition: service_completed_successfully
     command:
       - /bin/sh
       - -ec
       - >-
-        curl -fsS -X POST http://ministack:4566/
+        curl -fsS -X POST http://floci:4566/
         -H 'Content-Type: application/x-www-form-urlencoded'
         --data 'Action=CreateQueue&QueueName=receipt-commands&Version=2012-11-05'
         >/dev/null
@@ -109,7 +106,7 @@ services:
       PORT: "3000"
       SERVICE_VERSION: v1
       LEDGER_BASE_URL: http://ledger-service:3001
-      SQS_QUEUE_URL: http://ministack:4566/000000000000/receipt-commands
+      SQS_QUEUE_URL: http://floci:4566/000000000000/receipt-commands
       SQS_PUBLISH_MAX_ATTEMPTS: "2"
       SQS_PUBLISH_RETRY_DELAY_MS: "0"
       READY_CHECK_TIMEOUT_MS: "500"
@@ -134,7 +131,7 @@ services:
       NODE_ENV: production
       PORT: "3002"
       SERVICE_VERSION: stable
-      SQS_QUEUE_URL: http://ministack:4566/000000000000/receipt-commands
+      SQS_QUEUE_URL: http://floci:4566/000000000000/receipt-commands
     ports:
       - name: worker-http
         target: 3002

@@ -58,10 +58,10 @@ verify-receipt-worker: lint-receipt-worker typecheck-receipt-worker test-receipt
 define run_test
 	@set -euo pipefail; \
 	trap '$(COMPOSE) --profile metrics down --remove-orphans -v' EXIT; \
-	$(COMPOSE) up -d ministack ledger-service; \
+	$(COMPOSE) up -d floci ledger-service; \
 	$(COMPOSE) run --rm receipt-queue; \
 	$(COMPOSE) run --rm ledger-ready; \
-	AWS_REGION=us-east-1 AWS_ENDPOINT_URL=$(MINISTACK_ENDPOINT) AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
+	AWS_REGION=us-east-1 AWS_ENDPOINT_URL=$(AWS_LOCAL_ENDPOINT) AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
 	LEDGER_BASE_URL=$(LEDGER_BASE_URL) SQS_QUEUE_URL=$(SQS_QUEUE_URL) $(1)
 endef
 
@@ -105,7 +105,7 @@ compose-app-up:
 	$(COMPOSE) up -d --build transaction-api receipt-worker
 
 compose-deps-up compose-up:
-	$(COMPOSE) up -d ministack ledger-service
+	$(COMPOSE) up -d floci ledger-service
 	$(COMPOSE) run --rm receipt-queue
 	$(COMPOSE) run --rm ledger-ready
 
