@@ -3,7 +3,7 @@
 Optional, on top of the [AML extension](aml-extension.md). Fraud changes a rule in GitLab, the merge request shows what it improves and what it breaks, and after the merge the wallet behaves differently. Everything runs in the same kind cluster.
 
 ```bash
-make gitops-up       # needs make aml-up; the first run downloads several GB
+make gitops-up       # needs make aml-up; the first run downloads several GB (24 minutes here)
 make gitops-demo     # the whole story, about 15 minutes
 make gitops-status   # the package Git asks for against the one Tazama uses
 make gitops-down     # removes GitLab and Argo CD with their data

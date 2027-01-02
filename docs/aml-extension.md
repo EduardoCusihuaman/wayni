@@ -14,6 +14,8 @@ make aml-test   # every scenario; restarts pods and takes about 7 minutes
 make aml-down   # back to the core app; volumes, secrets and .tazama/ are kept
 ```
 
+The first `make aml-up` downloads many images: it took 28 minutes here, with long stretches without output. Installing again after `make aml-down` took 16.
+
 Never run a full `helmfile sync` by hand: it drops what is in `gitops/tazama/overrides/`. Use `make aml-install`.
 
 ## Change what is installed
@@ -29,6 +31,10 @@ Never run a full `helmfile sync` by hand: it drops what is in `gitops/tazama/ove
 `make tazama-diff` shows what would change. Then run `make aml-install`, or push to `main` if Argo CD is installed. A new image has to be in kind first: `make tazama-images` builds and loads it, together with the one Fraud simulates with.
 
 The first payments a new rule pod evaluates can take more than a second. On a busy machine some may get `503` and need a retry.
+
+## After restarting Docker or the computer
+
+Everything starts at once and can take 20 minutes with GitLab. Then `make aml-deploy` recreates the queue and loads the blocked accounts again: MiniStack and Valkey keep them in memory. If you used Terraform, run `make terraform-up` after that. To stop the cluster cleanly, use `docker stop -t 120 wayni-local-control-plane`.
 
 ## Operate it
 
