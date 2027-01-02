@@ -67,7 +67,7 @@ step "Runner"
 k -n gitlab get secret gitlab-runner >/dev/null 2>&1 ||
   k -n gitlab create secret generic gitlab-runner --from-literal=runner-registration-token= \
     --from-file=runner-token=<(api "$ROOT_TOKEN" POST user/runners runner_type=project_type \
-      "project_id=$project" description=kind run_untagged=true | jq -rj .token) >/dev/null
+      "project_id=$project" description=laboratorio run_untagged=true | jq -rj .token) >/dev/null
 helm repo add gitlab https://charts.gitlab.io --force-update >/dev/null
 helm --kube-context "$KUBE_CONTEXT" upgrade --install gitlab-runner gitlab/gitlab-runner \
   --version 0.95.3 -n gitlab -f "$ROOT/deploy/gitlab/runner-values.yaml" --wait --timeout 10m >/dev/null

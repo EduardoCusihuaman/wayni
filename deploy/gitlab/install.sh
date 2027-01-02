@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instala GitLab en kind y espera a que responda. Se puede volver a correr.
+# Instala GitLab y espera a que responda. Se puede volver a correr.
 source "$(dirname "$0")/lib.sh"
 
 mkdir -p "$STATE_DIR"
@@ -9,17 +9,11 @@ if [[ ! -f $STATE_DIR/gitlab.env ]]; then
 fi
 
 step "gitlab.wayni.127.0.0.1.nip.io también dentro del cluster"
-corefile=$(k -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}')
-rewrite='rewrite name gitlab.wayni.127.0.0.1.nip.io gitlab.gitlab.svc.cluster.local'
-if ! grep -qF "$rewrite" <<<"$corefile"; then
-  # Si cambió el nombre, saca la regla anterior.
-  corefile=$(grep -v 'gitlab.gitlab.svc.cluster.local' <<<"$corefile")
-  # CoreDNS relee su configuración solo; no hace falta reiniciarlo.
-  corefile=${corefile/$'ready\n'/$'ready\n    '"$rewrite"$'\n'}
-  grep -qF "$rewrite" <<<"$corefile" || die "no se reconoce el Corefile"
-  jq -n --arg c "$corefile" '{data: {Corefile: $c}}' |
-    k -n kube-system patch configmap coredns --type merge --patch-file /dev/stdin >/dev/null
-fi
+# K3s vuelve a escribir la configuración de CoreDNS en cada arranque; lo que está
+# en coredns-custom lo respeta.
+k -n kube-system create configmap coredns-custom --dry-run=client -o yaml \
+  --from-literal=gitlab.override='rewrite name gitlab.wayni.127.0.0.1.nip.io gitlab.gitlab.svc.cluster.local' |
+  k apply -f - >/dev/null
 
 step "GitLab (el primer arranque tarda varios minutos)"
 k create namespace gitlab --dry-run=client -o yaml | k apply -f - >/dev/null
