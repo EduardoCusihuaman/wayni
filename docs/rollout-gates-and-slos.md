@@ -17,7 +17,7 @@ Flagger reads Prometheus metrics from the application during Blue/Green and Cana
 
 The gates are intentionally small and local. They prove that the release controller can make a data-backed decision.
 
-MiniStack is not scraped as the rollout signal. The important SQS signal is emitted by `transaction-api` when it publishes receipt commands.
+The SQS emulator is not scraped as the rollout signal. The important SQS signal is emitted by `transaction-api` when it publishes receipt commands.
 
 Current implementation:
 

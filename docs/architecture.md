@@ -13,7 +13,7 @@ client / k6
   -> Istio Gateway
     -> transaction-api
       -> ledger-service
-      -> MiniStack SQS
+      -> SQS (emulated by Floci)
         -> receipt-worker
 ```
 
@@ -24,7 +24,7 @@ client / k6
 | `transaction-api` | HTTP-facing service, transaction orchestration, ledger call, SQS publish, rollout metrics | Versioned `v1` / `v2`; only rollout target |
 | `ledger-service` | Stable internal HTTP dependency | Stable dependency |
 | `receipt-worker` | Stable SQS consumer for receipt commands | Stable dependency |
-| MiniStack SQS | Local SQS-compatible work queue | Stable local dependency |
+| SQS | Work queue created by Terraform in the AWS emulator | Stable local dependency |
 
 `transaction-api` is intentionally the only progressive delivery target. That keeps Blue/Green, Canary, rollback, and failure attribution easy to inspect.
 
@@ -69,11 +69,12 @@ Preview is opt-in synthetic traffic via `x-release-track: preview`, not a dark l
 
 Included:
 
-- kind
+- EKS emulated by Floci with K3s
+- Terraform
 - Istio
 - Flagger
 - Prometheus
-- MiniStack SQS
+- SQS (emulated by Floci)
 - k6
 - three services
 - Kubernetes manifests and Kustomize overlays

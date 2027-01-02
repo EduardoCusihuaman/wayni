@@ -1,5 +1,7 @@
 # ADR-008: Terraform for AWS resources
 
+**Status:** Partly replaced by [ADR-010](ADR-010-floci-as-aws-emulator.md). Terraform is no longer optional: it creates the cluster, which used to be kind. What it covers and where it stops did not change.
+
 ## Context
 
 The lab runs in kind and uses an emulator for SQS. That shows how releases and payments behave, but not what the same system would need in AWS.

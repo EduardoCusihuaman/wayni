@@ -1,10 +1,19 @@
 # Wayni Progressive Delivery Lab
 
-A local [kind](https://kind.sigs.k8s.io/) lab demonstrating [Flagger](https://flagger.app/) progressive delivery rollouts, validated end-to-end with [k6](https://k6.io/).
+A local Kubernetes lab demonstrating [Flagger](https://flagger.app/) progressive delivery rollouts, validated end-to-end with [k6](https://k6.io/).
+
+Terraform creates the cluster the same way it would in AWS: [Floci](https://github.com/floci-io/floci) emulates AWS on your machine and runs the EKS cluster as a real [K3s](https://k3s.io/).
+
+```text
+Docker -> Floci -> Terraform -> EKS (K3s) -> Istio, Flagger, the wallet, Tazama, GitLab, Argo CD
+                            `-> SQS, Secrets Manager, Aurora, Valkey
+```
 
 ## Quickstart
 
-**Prerequisites:** Docker, kind, kubectl, Helm, k6
+**Prerequisites:** Docker, Terraform 1.11+, kubectl, Helm, k6, jq, curl
+
+Floci starts containers, so it gets access to the Docker socket, which means full control of Docker. It only listens on `127.0.0.1`. Nothing here needs an AWS account.
 
 ```bash
 make doctor   # check toolchain
@@ -27,7 +36,7 @@ The Istio Gateway is exposed at `http://127.0.0.1:8080`. Long Flagger waits stre
 
 ## Scope
 
-The lab exercises Flagger's progressive delivery controller against a single service, `transaction-api`. `ledger-service`, `receipt-worker`, and MiniStack stay on stable versions throughout - they keep the request path realistic, not participate in rollouts. One service end-to-end is enough to validate controller behavior; multi-service coordinated rollouts are an orchestration problem outside Flagger's contract.
+The lab exercises Flagger's progressive delivery controller against a single service, `transaction-api`. `ledger-service`, `receipt-worker`, and the queue stay on stable versions throughout - they keep the request path realistic, not participate in rollouts. One service end-to-end is enough to validate controller behavior; multi-service coordinated rollouts are an orchestration problem outside Flagger's contract.
 
 ### Blue/Green - `make bluegreen`
 
@@ -56,9 +65,9 @@ With it installed, `make gitops-up` adds GitLab and Argo CD, so the fraud team c
 
 The extension needs about 6 GB of memory for Docker, or 12 GB with GitLab. Tested on Linux (WSL2) with an Intel/AMD processor; the Tazama images do not exist for Apple chips.
 
-## Optional: AWS infrastructure - `make terraform-up`
+## AWS infrastructure - `terraform/`
 
-Describes the network, EKS, Aurora, Valkey and SQS with Terraform, and applies it to an AWS emulator inside the cluster. The wallet then uses the queue Terraform created. See [terraform/README.md](terraform/README.md).
+The network, EKS, Aurora, Valkey, SQS, keys and secrets. `make setup` applies it to the emulator; the code does not mention it, and it has never been applied to a real AWS account. See [terraform/README.md](terraform/README.md) for what is real in the lab, and [ADR-010](docs/decisions/ADR-010-floci-as-aws-emulator.md) for why Floci.
 
 ## Manual Walkthrough
 
@@ -81,14 +90,15 @@ make clean            # full teardown
 | Command          | Purpose                                                                          |
 | ---------------- | -------------------------------------------------------------------------------- |
 | `make doctor`    | Check required local tools                                                       |
-| `make setup`     | Build images, create kind cluster, install Prometheus/Istio/Flagger, deploy core |
+| `make setup`     | Create the cluster with Terraform, install Prometheus/Istio/Flagger, deploy core |
 | `make demo`      | Run Blue/Green + Canary evidence                                                 |
 | `make bluegreen` | Re-run only the Blue/Green rollout                                               |
 | `make canary`    | Re-run only the Canary rollout                                                   |
 | `make preview`   | Optional header-routing evidence                                                 |
 | `make rollback`  | Optional rollback evidence                                                       |
 | `make status`    | Show current cluster state                                                       |
-| `make clean`     | Delete the local kind cluster                                                    |
+| `make cluster-stop` | Free the memory and keep everything; `make cluster-up` brings it back         |
+| `make clean`     | Destroy the cluster and everything else Terraform created                        |
 
 - Runtime baseline: [`docs/runtime-baseline.md`](./docs/runtime-baseline.md)
 - Architecture: [`docs/architecture.md`](./docs/architecture.md)

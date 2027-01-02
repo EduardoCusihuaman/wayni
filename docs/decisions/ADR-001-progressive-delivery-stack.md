@@ -17,7 +17,7 @@ Flagger owns routing during Blue/Green and Canary. Istio header-routed preview r
 - Blue/Green deployment implementation is handled by Flagger promotion.
 - Canary deployment strategy is handled by Flagger progressive traffic shifting.
 - Documentation can explain who owns traffic at each step.
-- The full path runs in local kind.
+- The full path runs in a local cluster.
 - k6 provides visible traffic during rollout validation.
 
 ## Consequences

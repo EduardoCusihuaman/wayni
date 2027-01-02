@@ -2,7 +2,7 @@
 
 The AWS side of the wallet and Tazama: network, EKS, Aurora, Valkey, SQS, encryption keys and secrets. One flat configuration, without modules.
 
-It has only been applied to [MiniStack](https://ministack.org), the AWS emulator that runs inside the local kind cluster. **It has never been applied to a real AWS account.**
+`make setup` applies it to [Floci](https://github.com/floci-io/floci), an AWS emulator that runs on your machine, and the lab runs on the cluster it creates. **It has never been applied to a real AWS account.**
 
 ## Try it
 
@@ -12,22 +12,24 @@ You need Terraform 1.11 or later. The checks need nothing else:
 make terraform-check
 ```
 
-With the lab running (`make setup`, and optionally `make aml-up`):
+With Docker running:
 
 ```bash
-make terraform-up       # creates 57 resources and moves the wallet to them
-make terraform-status
-make terraform-down     # moves the wallet back and destroys them
+make cluster-up       # 57 resources, the cluster included; run it again after a change
+make terraform-plan   # what the next one would change
+make clean            # destroys everything
 ```
 
 ## What is real in the lab
 
-| Resource                  | In the lab                                                                    |
-| ------------------------- | ----------------------------------------------------------------------------- |
-| SQS                       | Works. The wallet sends its receipts through this queue.                      |
-| Secrets Manager           | Works. With the AML extension, it holds the password of the wallet database.  |
-| EKS, Aurora, Valkey, VPC  | MiniStack records them, but nothing runs behind. The lab still uses kind.     |
-| IAM permissions           | Created, but MiniStack does not enforce them.                                 |
+| Resource         | In the lab                                                                                     |
+| ---------------- | ---------------------------------------------------------------------------------------------- |
+| EKS              | A real Kubernetes API (K3s). Everything in the lab runs there.                                  |
+| Node groups      | One container plays all the nodes, without their labels or taints. It shows no isolation.       |
+| SQS              | Works. The wallet sends its receipts through this queue.                                        |
+| Secrets Manager  | Works. With the AML extension, it holds the password of the wallet database.                    |
+| Aurora, Valkey   | Real PostgreSQL and Valkey containers, without replicas or failover. Tazama does not use them yet: it still has its own inside the cluster. |
+| Network, IAM     | Created, but they do not block anything. The pods use fixed test keys instead of their roles.   |
 
 ## Files
 
@@ -39,13 +41,14 @@ make terraform-down     # moves the wallet back and destroys them
 | `queues.tf`    | Receipts queue, its dead-letter queue, and who can use them    |
 | `secrets.tf`   | Encryption key and generated passwords                         |
 | `lab.tfvars`   | What differs in the emulator                                   |
-| `lab.sh`       | Connects the result to the kind cluster                        |
+
+The emulator and the scripts that connect it are in [`deploy/cluster/`](../deploy/cluster/README.md).
 
 ## Decisions
 
-- **Terraform creates AWS resources; it does not deploy applications.** The outputs are what the cluster needs to know. In the lab, `lab.sh` passes them on.
-- **The code does not mention the emulator.** `lab.sh` sets `AWS_ENDPOINT_URL`, and `account_id` stops Terraform if it reaches any other account.
-- **Passwords never reach the state.** They are ephemeral values written directly to Secrets Manager. To rotate them, increase `password_version`.
+- **Terraform creates AWS resources; it does not deploy applications.** Helm, Kustomize and Argo CD do that.
+- **The code does not mention the emulator.** `deploy/cluster/lib.sh` sets `AWS_ENDPOINT_URL`, and `account_id` stops Terraform if it reaches any other account.
+- **Passwords never reach the state.** They are ephemeral values written directly to Secrets Manager. To rotate them, increase `password_version`, then run `make cluster-up` and `make aml-deploy`.
 - **Tazama has its own database and nodes**, so a peak in its rules does not slow the wallet down.
 
 Rotating the password restarts the wallet. Until the last old pod is replaced, a payment that needs a new database connection can fail with `500`; the client can retry it with the same idempotency key.

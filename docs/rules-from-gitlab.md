@@ -1,6 +1,6 @@
 # Changing a rule from GitLab
 
-Optional, on top of the [AML extension](aml-extension.md). Fraud changes a rule in GitLab, the merge request shows what it improves and what it breaks, and after the merge the wallet behaves differently. Everything runs in the same kind cluster.
+Optional, on top of the [AML extension](aml-extension.md). Fraud changes a rule in GitLab, the merge request shows what it improves and what it breaks, and after the merge the wallet behaves differently. Everything runs in the same cluster.
 
 ```bash
 make gitops-up       # needs make aml-up; the first run downloads several GB (24 minutes here)

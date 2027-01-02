@@ -1,5 +1,7 @@
 # ADR-003: SQS work queue and MiniStack
 
+**Status:** Accepted. The emulator changed from MiniStack to Floci in [ADR-010](ADR-010-floci-as-aws-emulator.md); the use of the queue did not.
+
 ## Context
 
 The transaction path should include async work, but SQS must not become a fake event log or audit system.

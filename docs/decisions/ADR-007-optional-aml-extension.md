@@ -25,7 +25,7 @@ Once the ledger has been called, the operation is always completed with the same
 - Event Flow reads only Valkey, so an empty Valkey would let a blocked account through. `restrictions.sh reload` leaves a marker tied to the Valkey process; without it nothing is paid. **Reload after every Valkey restart.**
 - The relay never renews its token, so the callback does not check it. Istio admits only the relay's service account.
 - The rules are for demonstration. They flag any account with several recent credits, including a legitimate merchant.
-- Both databases run with `fsync=off` in kind, because local disks can take 200 ms per sync. Never do this in production.
+- Both databases run with `fsync=off` in the lab, because local disks can take 200 ms per sync. Never do this in production.
 
 ## Production evolution
 

@@ -28,13 +28,19 @@ Never run a full `helmfile sync` by hand: it drops what is in `gitops/tazama/ove
 | Change its replicas | `replicaCount` in `overrides/rule-w01.yaml` |
 | Upgrade Tazama | `upstream.env` and `tazamaVersion` in `values.yaml` |
 
-`make tazama-diff` shows what would change. Then run `make aml-install`, or push to `main` if Argo CD is installed. A new image has to be in kind first: `make tazama-images` builds and loads it, together with the one Fraud simulates with.
+`make tazama-diff` shows what would change. Then run `make aml-install`, or push to `main` if Argo CD is installed. A new image has to be in the cluster first: `make tazama-images` builds and loads it, together with the one Fraud simulates with.
 
 The first payments a new rule pod evaluates can take more than a second. On a busy machine some may get `503` and need a retry.
 
 ## After restarting Docker or the computer
 
-Everything starts at once and can take 20 minutes with GitLab. Then `make aml-deploy` recreates the queue and loads the blocked accounts again: MiniStack and Valkey keep them in memory. If you used Terraform, run `make terraform-up` after that. To stop the cluster cleanly, use `docker stop -t 120 wayni-local-control-plane`.
+Everything comes back on its own, without a command. With GitLab it takes about 17 minutes, because every pod starts at once. Then load the blocked accounts again: Valkey keeps them in memory, and nothing is paid until they are there.
+
+```bash
+deploy/tazama/scripts/restrictions.sh reload
+```
+
+To stop the lab on purpose, use `make cluster-stop`; `make cluster-up` brings it back.
 
 ## Operate it
 

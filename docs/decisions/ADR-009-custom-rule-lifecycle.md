@@ -85,6 +85,6 @@ Per-rule overrides in the official Helmfile would make these files unnecessary. 
 - Who writes the code of a new rule: Engineering on request, or Fraud with review?
 - `RULE_VERSION` is part of the address the network map uses (`sub-rule-w01@1.0.0`). Changing it needs both versions installed for a while, a change from Fraud, and a change in `RISK_EXPECTED_RULES` in the wallet, which otherwise stops paying. Not tested.
 - The image Fraud simulates with (`tazama-ci`) now contains the same rule image as the cluster, but someone has to build it again after a change.
-- There is no image registry in the lab: images are loaded into kind. A real installation needs one, with a copy of the official images.
+- There is no image registry in the lab: images are copied into the node. A real installation needs one, with a copy of the official images.
 
 Rule Studio, a tool that ships with Tazama, is out of scope for now.

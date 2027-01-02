@@ -19,7 +19,7 @@ Check the local cluster state:
 ```bash
 kubectl get pods -A
 kubectl -n wayni get deploy,svc
-kubectl -n ministack get deploy,svc,job
+docker compose -p wayni-aws ps   # the AWS emulator and the door to the cluster
 ```
 
 After `make setup`, only the core app is deployed. There is no Istio `Gateway`, `VirtualService`, or Flagger `Canary` yet, so validate v1 directly with a temporary port-forward.
