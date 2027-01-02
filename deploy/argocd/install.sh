@@ -32,3 +32,10 @@ k apply -f "$ROOT/deploy/argocd/application.yaml" >/dev/null
 
 step "Tazama pasa a Argo CD"
 k apply -f "$ROOT/gitops/apps.yaml" >/dev/null
+
+step "Esperando a que Argo CD aplique todo"
+for app in tazama tazama-reglas; do
+  k -n argocd wait --for=create "application/$app" --timeout=2m >/dev/null
+  k -n argocd wait --for=jsonpath='{.status.sync.status}'=Synced "application/$app" --timeout=10m >/dev/null
+  k -n argocd wait --for=jsonpath='{.status.health.status}'=Healthy "application/$app" --timeout=10m >/dev/null
+done
