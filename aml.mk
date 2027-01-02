@@ -30,7 +30,7 @@ aml-doctor: doctor
 # No usa "setup": aplicaría el overlay base y, si la extensión ya está puesta,
 # el servicio quedaría un momento pagando sin control.
 aml-up: aml-doctor
-	@$(MAKE) docker-build kind-create-if-needed kind-load-images
+	@$(MAKE) docker-build cluster-up cluster-load-images
 	@$(MAKE) k8s-install-prometheus
 	@$(MAKE) k8s-install-istio
 	@$(MAKE) k8s-install-flagger
@@ -46,8 +46,6 @@ aml-deploy: scenario-clean
 	@$(AML_SCRIPTS)/app-secrets.sh
 	@$(AML_SCRIPTS)/restrictions.sh reload
 	@printf '%b\n' '$(LOG_STEP) Deploying three transaction-api replicas with PostgreSQL'
-	@# MiniStack pierde las colas al reiniciarse: el Job tiene que volver a correr.
-	@kubectl -n ministack delete job ministack-bootstrap-receipt-commands --ignore-not-found >/dev/null
 	@kubectl apply -k deploy/app/overlays/aml >/dev/null
 	@kubectl -n wayni rollout status statefulset/wallet-postgres --timeout=180s
 	@kubectl -n wayni rollout restart deployment/ledger-service deployment/transaction-api >/dev/null

@@ -15,7 +15,7 @@ resource "aws_eks_cluster" "main" {
   name                      = var.name
   version                   = var.kubernetes_version
   role_arn                  = aws_iam_role.cluster.arn
-  enabled_cluster_log_types = ["api", "audit", "authenticator"]
+  enabled_cluster_log_types = var.cluster_log_types
   deletion_protection       = var.deletion_protection
 
   access_config {

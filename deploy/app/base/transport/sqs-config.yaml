@@ -6,8 +6,9 @@ metadata:
     app.kubernetes.io/name: sqs-config
     app.kubernetes.io/component: transport
     app.kubernetes.io/part-of: wayni
+# The queue comes from Terraform: terraform/queues.tf.
 data:
   AWS_REGION: us-east-1
-  AWS_ENDPOINT_URL: http://ministack.ministack.svc.cluster.local:4566
-  SQS_QUEUE_RECEIPT_COMMANDS: receipt-commands
-  SQS_QUEUE_URL: http://ministack.ministack.svc.cluster.local:4566/000000000000/receipt-commands
+  AWS_ENDPOINT_URL: http://floci:4566
+  SQS_QUEUE_RECEIPT_COMMANDS: wayni-receipt-commands
+  SQS_QUEUE_URL: http://floci:4566/000000000000/wayni-receipt-commands

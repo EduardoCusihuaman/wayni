@@ -1,26 +1,16 @@
-.PHONY: terraform-help terraform-check terraform-up terraform-status terraform-down
-
-TERRAFORM ?= terraform -chdir=terraform
+.PHONY: terraform-help terraform-check terraform-plan
 
 terraform-help:
-	@printf '%s\n' 'AWS infrastructure (optional, needs Terraform 1.11+):'
-	@printf '%s\n' '  make terraform-check   Format, validate and test the code; needs no cluster or AWS account'
-	@printf '%s\n' '  make terraform-up      Apply it to the local AWS emulator and move the wallet to its queue'
-	@printf '%s\n' '  make terraform-status  Show which queue the wallet uses'
-	@printf '%s\n' '  make terraform-down    Move the wallet back and destroy everything'
+	@printf '%s\n' 'AWS infrastructure (Terraform 1.11+):'
+	@printf '%s\n' '  make cluster-up       Apply terraform/ to the local AWS emulator; creates the cluster too'
+	@printf '%s\n' '  make terraform-plan   Show what the next cluster-up would change'
+	@printf '%s\n' '  make terraform-check  Format, validate and test the code; needs no cluster or AWS account'
 
 terraform-check:
-	@$(TERRAFORM) fmt -check -recursive
-	@$(TERRAFORM) init -backend=false -input=false >/dev/null
-	@$(TERRAFORM) validate
-	@$(TERRAFORM) test
+	@terraform -chdir=terraform fmt -check -recursive
+	@terraform -chdir=terraform init -backend=false -input=false >/dev/null
+	@terraform -chdir=terraform validate
+	@terraform -chdir=terraform test
 
-terraform-up:
-	@terraform/lab.sh up
-	@printf '%b\n' '$(LOG_OK) The wallet sends its receipts through the queue Terraform created.'
-
-terraform-status:
-	@terraform/lab.sh status
-
-terraform-down:
-	@terraform/lab.sh down
+terraform-plan:
+	@deploy/cluster/cluster.sh plan

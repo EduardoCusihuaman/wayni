@@ -14,8 +14,8 @@ terraform {
   }
 }
 
-# Nothing here knows about the emulator: `make terraform-up` points the
-# provider at it with AWS_ENDPOINT_URL.
+# Nothing here knows about the emulator: `make cluster-up` points the provider
+# at it with AWS_ENDPOINT_URL.
 provider "aws" {
   region              = var.region
   allowed_account_ids = [var.account_id]

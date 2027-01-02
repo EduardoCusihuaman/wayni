@@ -12,7 +12,7 @@ runners:
       [runners.kubernetes]
         namespace = "{{.Release.Namespace}}"
         image = "node:22"
-        # tazama-ci no está en ningún registro: se carga con kind.
+        # tazama-ci no está en ningún registro: se carga directo en el nodo.
         pull_policy = ["if-not-present"]
         cpu_request = "500m"
         memory_request = "512Mi"

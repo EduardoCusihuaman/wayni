@@ -27,7 +27,7 @@ RECEIPT_WORKER_DIR := services/receipt-worker
 TS_SERVICE_DIRS := $(TRANSACTION_API_DIR) $(RECEIPT_WORKER_DIR)
 LEDGER_SERVICE_DIR := services/ledger-service
 LEDGER_BASE_URL ?= http://127.0.0.1:3001
-MINISTACK_ENDPOINT ?= http://localhost:4566
+AWS_LOCAL_ENDPOINT ?= http://localhost:4566
 SQS_QUEUE_URL ?= http://localhost:4566/000000000000/receipt-commands
 TRANSACTION_API_URL ?= http://localhost:3000
 PROMETHEUS_URL ?= http://localhost:19090
@@ -70,12 +70,13 @@ include terraform.mk
 help:
 	@printf '%s\n' 'Demo:'
 	@printf '%s\n' '  make doctor      Check required local tools and Docker daemon access'
-	@printf '%s\n' '  make setup       Build images, create kind if needed, install infra, deploy core app'
+	@printf '%s\n' '  make setup       Create the cluster with Terraform, install infra, deploy core app'
 	@printf '%s\n' '  make demo        Run setup plus Flagger Blue/Green and Canary rollouts'
 	@printf '%s\n' '  make bluegreen   Run Flagger Blue/Green with k6 candidate validation'
 	@printf '%s\n' '  make canary      Run a healthy Flagger canary rollout with k6 traffic'
 	@printf '%s\n' '  make status      Show Kubernetes demo state'
-	@printf '%s\n' '  make clean       Delete the local kind cluster'
+	@printf '%s\n' '  make cluster-stop  Free the memory and keep everything; make cluster-up brings it back'
+	@printf '%s\n' '  make clean       Destroy the cluster and everything else Terraform created'
 	@printf '%s\n' ''
 	@printf '%s\n' 'Optional evidence:'
 	@printf '%s\n' '  make preview     Validate an Istio header-routed v2 preview with k6'
@@ -94,7 +95,7 @@ help:
 doctor:
 	@set -euo pipefail; \
 	missing=0; \
-	for tool in docker kind kubectl helm k6; do \
+	for tool in docker terraform kubectl helm k6 jq curl; do \
 		if ! command -v "$$tool" >/dev/null 2>&1; then \
 			printf 'missing required tool: %s\n' "$$tool"; \
 			missing=1; \
@@ -110,10 +111,10 @@ doctor:
 setup: doctor
 	@printf '%b\n' '$(LOG_STEP) Building local images'
 	@$(MAKE) docker-build
-	@printf '%b\n' '$(LOG_STEP) Creating kind cluster if needed'
-	@$(MAKE) kind-create-if-needed
-	@printf '%b\n' '$(LOG_STEP) Loading images into kind'
-	@$(MAKE) kind-load-images
+	@printf '%b\n' '$(LOG_STEP) Creating the cluster with Terraform'
+	@$(MAKE) cluster-up
+	@printf '%b\n' '$(LOG_STEP) Loading images into the cluster'
+	@$(MAKE) cluster-load-images
 	@printf '%b\n' '$(LOG_STEP) Installing Prometheus, Istio, and Flagger'
 	@$(MAKE) k8s-install-prometheus
 	@$(MAKE) k8s-install-istio
@@ -196,5 +197,5 @@ rollback-fail-with-watch:
 status:
 	@kubectl -n wayni get deploy,svc,pods,canary,virtualservice,gateway 2>/dev/null || true
 
-clean: kind-delete-if-needed
-	@printf '%b\n' '$(LOG_OK) Demo cluster deleted.'
+clean: cluster-down
+	@printf '%b\n' '$(LOG_OK) Cluster and AWS emulator deleted.'

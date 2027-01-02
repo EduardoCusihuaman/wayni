@@ -1,0 +1,54 @@
+# What has to exist before Terraform: the AWS emulator and the door to the
+# cluster. Terraform creates everything else, including the cluster itself.
+name: wayni-aws
+
+services:
+  floci:
+    image: floci/floci:2.8.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${FLOCI_PORT:-14566}:4566"
+    volumes:
+      # Floci runs the cluster and the databases as containers. This gives it
+      # full control of Docker, so it only listens on this machine.
+      - /var/run/docker.sock:/var/run/docker.sock
+      - state:/app/data
+    networks:
+      default:
+        # The cluster keeps this address as its DNS server, so it must survive
+        # a restart.
+        ipv4_address: 10.213.0.10
+    environment:
+      # Pods reach it by this name, through the DNS server Floci gives the cluster.
+      FLOCI_HOSTNAME: floci
+      # Saves to disk every few seconds. "persistent" rewrites the whole queue on
+      # every message: with 1,000 waiting, 60 messages per second instead of 2,400.
+      FLOCI_STORAGE_MODE: hybrid
+      FLOCI_STORAGE_PERSISTENT_PATH: /app/data
+      FLOCI_STORAGE_PRUNE_VOLUMES_ON_DELETE: "true"
+      # Names and labels what it creates, so cleaning up touches nothing else.
+      FLOCI_DOCKER_RESOURCE_NAMESPACE: wayni
+      FLOCI_DOCKER_PUBLISHED_PORT_BIND_ADDRESS: 127.0.0.1
+      # One container plays every node. It gets up to 80% of Docker's memory.
+      FLOCI_SERVICES_EKS_NODE_INSTANCE_TYPE: m6i.2xlarge
+      # EKS has no default disks; the lab uses the ones of K3s.
+      FLOCI_SERVICES_EKS_DEFAULT_STORAGE_CLASS: "true"
+
+  # Floci only publishes the Kubernetes API. This stands in for the load
+  # balancer in front of Istio.
+  gateway:
+    image: alpine/socat:1.8.0.3
+    restart: unless-stopped
+    command: tcp-listen:8080,fork,reuseaddr tcp:floci-aws-wayni-eks-wayni:30080
+    ports:
+      - "127.0.0.1:8080:8080"
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.213.0.0/24
+          ip_range: 10.213.0.128/25
+
+volumes:
+  state:

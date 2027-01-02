@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
-const CONTEXT = process.env.KUBE_CONTEXT ?? 'kind-wayni-local';
+const CONTEXT = process.env.KUBE_CONTEXT ?? 'wayni-local';
 const GATEWAY = process.env.ISTIO_GATEWAY_URL ?? 'http://127.0.0.1:8080';
 const SCRIPTS = fileURLToPath(
   new URL('../../deploy/tazama/scripts/', import.meta.url),

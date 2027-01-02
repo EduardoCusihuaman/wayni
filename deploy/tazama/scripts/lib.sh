@@ -1,15 +1,13 @@
 # shellcheck shell=bash
 # Funciones compartidas. Se usa con "source".
-set -euo pipefail
+# shellcheck source=../../cluster/lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../cluster/lib.sh"
 
-ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 TAZAMA_DIR=$ROOT/deploy/tazama
 # Checkout oficial, secretos y valores generados. Está en .gitignore.
 STATE_DIR=${TAZAMA_STATE_DIR:-$ROOT/.tazama}
 HELM_CHECKOUT=$STATE_DIR/tazama-helm
 APP_NAMESPACE=${APP_NAMESPACE:-wayni}
-KIND_CLUSTER=${KIND_CLUSTER:-wayni-local}
-KUBE_CONTEXT=${KUBE_CONTEXT:-kind-$KIND_CLUSTER}
 HELMFILE=${HELMFILE:-helmfile}
 
 # Lo que se instala. Lo usan estos scripts y Argo CD.
@@ -17,12 +15,6 @@ GITOPS_DIR=$ROOT/gitops/tazama
 # shellcheck source=../../../gitops/tazama/upstream.env
 source "$GITOPS_DIR/upstream.env"
 
-step() { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
-die() { printf 'error: %s\n' "$*" >&2; exit 1; }
-
-# Siempre con el contexto explícito: un kubectl apuntando a otro cluster no
-# puede terminar instalando esto ahí.
-k() { kubectl --context "$KUBE_CONTEXT" "$@"; }
 kt() { k -n tazama "$@"; }
 
 # admin_api METODO RUTA [CUERPO]: llama a admin-service desde dentro del cluster.
@@ -93,7 +85,7 @@ not_overridden() { overrides | sed 's/^/name!=/' | paste -sd,; }
 override() { sed -nE "s/^ *$2: *\"?([^\"#]*[^\"# ])\"? *(#.*)?\$/\1/p" "$GITOPS_DIR/overrides/$1.yaml"; }
 tazama_version() { sed -nE 's/^ *tazamaVersion: *"?([^"]+)"?$/\1/p' "$GITOPS_DIR/values.yaml"; }
 
-# Construye la regla propia, con la versión de overrides/rule-w01.yaml, y la carga en kind.
+# Construye la regla propia, con la versión de overrides/rule-w01.yaml, y la carga en el cluster.
 build_rule() {
   local tag version
   tag=$(override rule-w01 tag)
@@ -101,5 +93,5 @@ build_rule() {
   [[ $tag == "$version" ]] || die "rule/package.json dice $version y overrides/rule-w01.yaml dice $tag"
   RULE_IMAGE=$(override rule-w01 repository):$tag
   docker build -q -t "$RULE_IMAGE" "$TAZAMA_DIR/rule" >/dev/null
-  kind load docker-image --name "$KIND_CLUSTER" "$RULE_IMAGE" >/dev/null 2>&1
+  load_images "$RULE_IMAGE"
 }

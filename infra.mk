@@ -1,5 +1,5 @@
 .PHONY: \
-	kind-create kind-create-if-needed kind-delete kind-delete-if-needed kind-load-images \
+	cluster-up cluster-stop cluster-down cluster-load-images \
 	k8s-install-prometheus k8s-install-istio k8s-install-flagger \
 	k8s-render-core k8s-apply-core \
 	k8s-render-preview k8s-apply-preview preview-clean flagger-clean scenario-clean preview-deploy preview-wait preview-validate \
@@ -8,31 +8,18 @@
 	k8s-render-rollback k8s-apply-rollback rollback-reset rollback-break-v2 rollback-load rollback-wait-failed validate-v1 validate-v2 \
 	k6-smoke k6-preview-validate k6-version-validate k6-bluegreen-candidate-load k6-canary-promotion-load k6-rollback-load k6-canary-promotion-dashboard k6-rollback-dashboard
 
-# --- Kubernetes / Kind ---
-kind-create:
-	kind create cluster --config deploy/cluster/kind/cluster.yaml
+# --- Cluster ---
+cluster-up:
+	@deploy/cluster/cluster.sh up
 
-kind-create-if-needed:
-	@set -euo pipefail; \
-	if kind get clusters | grep -qx wayni-local; then \
-		printf '%s\n' 'kind cluster wayni-local already exists'; \
-	else \
-		kind create cluster --config deploy/cluster/kind/cluster.yaml; \
-	fi
+cluster-stop:
+	@deploy/cluster/cluster.sh stop
 
-kind-delete:
-	kind delete cluster --name wayni-local
+cluster-down:
+	@deploy/cluster/cluster.sh down
 
-kind-delete-if-needed:
-	@set -euo pipefail; \
-	if kind get clusters | grep -qx wayni-local; then \
-		kind delete cluster --name wayni-local; \
-	else \
-		printf '%s\n' 'kind cluster wayni-local does not exist'; \
-	fi
-
-kind-load-images:
-	kind load docker-image --name wayni-local transaction-api:local ledger-service:local receipt-worker:local
+cluster-load-images:
+	@deploy/cluster/load-images.sh transaction-api:local ledger-service:local receipt-worker:local
 
 k8s-install-prometheus:
 	$(HELM) repo add prometheus-community https://prometheus-community.github.io/helm-charts --force-update

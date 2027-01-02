@@ -20,9 +20,14 @@ variable "vpc_cidr" {
 }
 
 variable "kubernetes_version" {
-  description = "Same minor version as the local kind cluster."
-  type        = string
-  default     = "1.35"
+  type    = string
+  default = "1.35"
+}
+
+variable "cluster_log_types" {
+  description = "What the Kubernetes API sends to CloudWatch."
+  type        = list(string)
+  default     = ["api", "audit", "authenticator"]
 }
 
 variable "node_groups" {

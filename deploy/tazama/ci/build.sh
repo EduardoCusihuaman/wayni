@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Construye tazama-ci y la carga en kind.
+# Construye tazama-ci y la carga en el cluster.
 source "$(dirname "$0")/../scripts/lib.sh"
 
 TAZAMA_VERSION=$(tazama_version)
@@ -12,4 +12,4 @@ docker build -q -t "tazama-ci:$TAZAMA_VERSION" -f "$TAZAMA_DIR/ci/Dockerfile" \
   --build-arg "RULE_IMAGE=$RULE_IMAGE" \
   --build-context "sql=$HELM_CHECKOUT/charts/tazama-files/sql" \
   "$TAZAMA_DIR" >/dev/null
-kind load docker-image --name "$KIND_CLUSTER" "tazama-ci:$TAZAMA_VERSION" >/dev/null 2>&1
+load_images "tazama-ci:$TAZAMA_VERSION"
