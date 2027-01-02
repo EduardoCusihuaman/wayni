@@ -127,6 +127,8 @@ preview-deploy: scenario-clean k8s-apply-preview
 preview-wait:
 	kubectl -n wayni rollout status deployment/transaction-api --timeout=180s
 	kubectl -n wayni rollout status deployment/transaction-api-preview --timeout=180s
+	@# The pods are ready a moment before Istio sends them traffic.
+	VALIDATE_ATTEMPTS=30 VALIDATE_SLEEP_SECONDS=2 $(MAKE) validate-v1
 
 preview-validate: k6-preview-validate
 	@printf '%b\n' '$(LOG_OK) Preview validation passed: normal traffic is v1, header-routed traffic is v2.'
