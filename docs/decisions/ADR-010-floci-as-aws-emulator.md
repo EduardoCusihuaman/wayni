@@ -49,23 +49,23 @@ Better:
 
 - One path from nothing to the running lab, in the order used in AWS. `terraform destroy` really removes it.
 - The queue and the password of the wallet database always come from Terraform. The code that moved the wallet from one queue to another is gone.
-- Queues and messages survive a restart. Before, they were only in memory.
+- Queues and messages survive a restart. Before, they were only in memory. A power cut can still lose the last few seconds.
 
 Worse:
 
 - Floci needs the Docker socket, which is full control of Docker. It listens only on `127.0.0.1`.
-- Terraform is now required, and the first start is slower than with kind.
+- Terraform is now required, and creating the cluster takes longer than with kind.
 - One container plays every node. The separation between the wallet and Tazama exists in Terraform, not in the lab.
 - Floci only publishes the Kubernetes API, so a small proxy gives access to Istio on port 8080.
 - Floci is young and changes fast. It published several serious security fixes in late 2026, and some users report things that break between versions. Read the release notes and run the demos before moving the pin.
 
 ## What the tests found
 
-Every demo passed on the first configuration. The failures came from restarting Floci and from the tests that delete pods while payments arrive.
+The payment and fraud demos passed on the first configuration. The failures came from restarting Floci, from the tests that delete pods while payments arrive, and from the GitLab demo.
 
 | Problem | Why | What we did |
 |---|---|---|
-| Up to 136 of 320 payments did not finish after deleting a pod | With `FLOCI_STORAGE_MODE=persistent`, Floci writes the whole queue to disk on every message. With 1,000 waiting it sends 60 per second; with `hybrid`, 2,473 | `hybrid`, which saves every few seconds. A power cut can lose the last ones |
+| In one run, 218 of 359 payments did not finish after deleting pods | With `FLOCI_STORAGE_MODE=persistent`, Floci writes the whole queue to disk on every message. With 1,000 waiting it sends 60 per second; with `hybrid`, 2,473 | `hybrid`, which saves every few seconds. A power cut can lose the last ones |
 | Floci wrote 13.5 MB per second without stopping | It rewrites the file where it keeps the cluster logs, which always grows | The emulator does not ask for those logs; the code for AWS does |
 | After a restart, no pod could find the queue | The cluster keeps the address of Floci as its DNS server, and Docker had given it another | A fixed address |
 | The image of the GitLab pipeline disappeared | Kubernetes deletes unused images when the disk is 85% full, and ours are in no registry. kind turns that off | Our images are pinned |
